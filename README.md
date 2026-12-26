@@ -6,7 +6,7 @@ Outfits from the clothes you already own.
 
 Scan your clothes with your iPhone, and Atelier puts outfits together for the weather and the occasion. It's free, with no account and no ads, and your photos stay on your phone.
 
-> **Early test version.** Atelier is still being built. Today's release only checks that the app installs and can talk to its widget. See [What works](#what-works).
+> **Early test version.** Atelier is still being built. Today you can scan clothes and see the cut-outs, but it doesn't suggest outfits yet. See [What works](#what-works).
 
 ## Install
 
@@ -28,9 +28,10 @@ You can also download `Atelier.ipa` from [Releases](https://github.com/Mateck5/a
 
 | Feature | Status |
 |---|---|
-| Installs through sideloading apps, with a widget | Testing |
-| Scanning clothes hands-free, with automatic cut-outs | In progress |
-| Recognizing types of clothing | Planned |
+| Installs and updates through sideloading apps | Works with SideStore |
+| Scanning clothes hands-free, with automatic cut-outs | Testing |
+| Showing your clothes on the widget | In progress |
+| Recognizing types of clothing | In progress |
 | Outfit suggestions by weather and occasion | Planned |
 | Building and saving your own outfits | Planned |
 | Planning your week | Planned |

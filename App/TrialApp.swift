@@ -6,13 +6,14 @@ import WidgetKit
 @main
 struct TrialApp: App {
     var body: some Scene {
-        WindowGroup { SetupCheckView() }
+        WindowGroup { HomeView() }
     }
 }
 
 /// Confirms the app installed properly and can share storage with its widget.
 struct SetupCheckView: View {
     @State private var storageWorks: Bool?
+    @Environment(\.dismiss) private var dismiss
 
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
 
@@ -31,8 +32,16 @@ struct SetupCheckView: View {
                 if storageWorks == false {
                     LabeledContent("Details", value: AppGroup.details)
                 }
+                if let rate = ScanStats.averageOutlineRate {
+                    LabeledContent("Outline speed", value: "\(rate.formatted(.number.precision(.fractionLength(1)))) a second")
+                }
+                if let seconds = ScanStats.averageCutOutSeconds {
+                    LabeledContent("Cut-out time", value: "\(seconds.formatted(.number.precision(.fractionLength(1)))) seconds")
+                }
             }
-            .navigationTitle("Atelier")
+            .navigationTitle("Setup Check")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .task {
             storageWorks = Self.checkStorage()

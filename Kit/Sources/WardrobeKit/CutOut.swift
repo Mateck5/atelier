@@ -54,6 +54,36 @@ public enum CutOut {
         return IndexSet(weight.filter { $0.value >= top * pairShare }.keys)
     }
 
+    /// Finds the clothing in a camera frame, quickly enough to draw a live outline.
+    public static func outline(in frame: CVPixelBuffer) throws -> LiveOutline? {
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        try VNImageRequestHandler(cvPixelBuffer: frame).perform([request])
+        guard let labels = request.results?.first?.instanceMask else { return nil }
+        let keep = Set(choose(in: labels, at: nil))
+        CVPixelBufferLockBaseAddress(labels, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(labels, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(labels) else { return nil }
+        let width = CVPixelBufferGetWidth(labels), height = CVPixelBufferGetHeight(labels), row = CVPixelBufferGetBytesPerRow(labels)
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(width * height)
+        for y in 0..<height { bytes.append(contentsOf: UnsafeRawBufferPointer(start: base + y * row, count: width)) }
+        return LiveOutline(labels: bytes, width: width, height: height, keep: keep)
+    }
+
+    /// Average brightness of a camera frame, 0...1.
+    public static func brightness(of frame: CVPixelBuffer) -> Double {
+        CVPixelBufferLockBaseAddress(frame, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
+        guard CVPixelBufferIsPlanar(frame), let base = CVPixelBufferGetBaseAddressOfPlane(frame, 0) else { return 1 }
+        let width = CVPixelBufferGetWidthOfPlane(frame, 0), height = CVPixelBufferGetHeightOfPlane(frame, 0)
+        let row = CVPixelBufferGetBytesPerRowOfPlane(frame, 0), bytes = base.assumingMemoryBound(to: UInt8.self)
+        var total = 0, count = 0
+        for y in stride(from: 0, to: height, by: 16) {
+            for x in stride(from: 0, to: width, by: 16) { total += Int(bytes[y * row + x]); count += 1 }
+        }
+        return count == 0 ? 1 : Double(total) / Double(count) / 255
+    }
+
     /// Applies a mask the size of the image, then crops to the piece with a little space around it.
     public static func trim(_ image: CGImage, mask: CVPixelBuffer) throws -> CutOutResult {
         CVPixelBufferLockBaseAddress(mask, .readOnly)
