@@ -24,6 +24,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.4",
+          "buildVersion": "3",
+          "date": "2026-12-26",
+          "localizedDescription": "- Scan your clothes hands-free. Point the camera at a piece and hold steady, and Atelier outlines it, takes the photo and gets ready for the next one.\n- Each piece is cut out in the background while you keep scanning.\n- Photos are saved first, so nothing is lost if the app closes partway through.\n- See your scanned pieces in a grid, and compare each cut-out with its photo.",
+          "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.4/Atelier.ipa",
+          "size": 401604,
+          "sha256": "7032b210bfccb7a266a3034ed4f16b579f0fddc3c54438d2899602f4d3b97c09",
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.3",
           "buildVersion": "2",
           "date": "2026-12-26",
@@ -34,11 +44,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.3",
+      "version": "0.4",
       "versionDate": "2026-12-26",
-      "versionDescription": "First public test version. It checks that Atelier installs and can share information with its widget. The scanner is next.",
-      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.3/Atelier.ipa",
-      "size": 211041,
+      "versionDescription": "- Scan your clothes hands-free. Point the camera at a piece and hold steady, and Atelier outlines it, takes the photo and gets ready for the next one.\n- Each piece is cut out in the background while you keep scanning.\n- Photos are saved first, so nothing is lost if the app closes partway through.\n- See your scanned pieces in a grid, and compare each cut-out with its photo.",
+      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.4/Atelier.ipa",
+      "size": 401604,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
