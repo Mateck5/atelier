@@ -24,6 +24,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.5",
+          "buildVersion": "4",
+          "date": "2026-12-26",
+          "localizedDescription": "- Cut-outs get smoother edges and more even light automatically, including the ones you already have.\n- New Touch Up screen: adjust brightness, shadows, reflections and warmth, erase leftovers, or bring back parts that were cut off.\n- Pieces now show only the cut-out, not the original photo.",
+          "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.5/Atelier.ipa",
+          "size": 515971,
+          "sha256": "115484694f8114b2eea5f73ea7152b2c87e15648269c87dd03f30df5b770c60d",
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.4",
           "buildVersion": "3",
           "date": "2026-12-26",
@@ -44,11 +54,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.4",
+      "version": "0.5",
       "versionDate": "2026-12-26",
-      "versionDescription": "- Scan your clothes hands-free. Point the camera at a piece and hold steady, and Atelier outlines it, takes the photo and gets ready for the next one.\n- Each piece is cut out in the background while you keep scanning.\n- Photos are saved first, so nothing is lost if the app closes partway through.\n- See your scanned pieces in a grid, and compare each cut-out with its photo.",
-      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.4/Atelier.ipa",
-      "size": 401604,
+      "versionDescription": "- Cut-outs get smoother edges and more even light automatically, including the ones you already have.\n- New Touch Up screen: adjust brightness, shadows, reflections and warmth, erase leftovers, or bring back parts that were cut off.\n- Pieces now show only the cut-out, not the original photo.",
+      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.5/Atelier.ipa",
+      "size": 515971,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
