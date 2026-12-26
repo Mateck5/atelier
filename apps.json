@@ -24,6 +24,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.6.1",
+          "buildVersion": "6",
+          "date": "2026-12-26",
+          "localizedDescription": "- Fixed: edge cleanup could bite into soles, straps and other parts that match the floor. Pieces you already scanned are repaired when you open the app.\n- Fixed: white clothes in shade were called gray.\n- 189 types of clothing to choose from, up from 36.",
+          "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6.1/Atelier.ipa",
+          "size": 83403058,
+          "sha256": "d71d9cbe9dda461cbc8af0f85bfb259b8e7882ed4f5465ccbf0eaadbdb45c074",
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.6",
           "buildVersion": "5",
           "date": "2026-12-26",
@@ -64,11 +74,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.6",
+      "version": "0.6.1",
       "versionDate": "2026-12-26",
-      "versionDescription": "- Atelier recognizes what each piece is and suggests a name. Correct it with one tap, and it remembers for similar pieces.\n- Name pieces yourself.\n- New scans have their color corrected for the light in your room.\n- Set White: tap something white or gray in a photo to get the color exactly right, then use it for the rest of the pile.\n- Less leftover floor around the edges, including on the pieces you already have.\n- The download is about 80 MB larger, because recognition happens on your phone.",
-      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6/Atelier.ipa",
-      "size": 83115827,
+      "versionDescription": "- Fixed: edge cleanup could bite into soles, straps and other parts that match the floor. Pieces you already scanned are repaired when you open the app.\n- Fixed: white clothes in shade were called gray.\n- 189 types of clothing to choose from, up from 36.",
+      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6.1/Atelier.ipa",
+      "size": 83403058,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
