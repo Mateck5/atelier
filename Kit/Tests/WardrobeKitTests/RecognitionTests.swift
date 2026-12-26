@@ -68,3 +68,22 @@ private func guess(_ type: ClothingType, _ confidence: Double) -> Guess { Guess(
     #expect(Set(ClothingType.allCases.map(\.title)).count == ClothingType.allCases.count)
     #expect(Set(ClothingType.allCases.map(\.group)) == Set(ClothingGroup.allCases))
 }
+
+@Test func savedTypesNeverDisappear() {
+    // every type released up to 0.6
+    for name in ["tee", "longSleeve", "polo", "quarterZip", "shirt", "sweater", "fineKnit", "workoutTop", "overshirt", "denimJacket", "bomber", "blazer", "coat", "hoodie", "vest",
+                 "jeans", "chinos", "trousers", "shorts", "skirt", "dress", "sneakers", "boots", "dressShoes", "runningShoes", "golfShoes", "sandals", "heels",
+                 "bag", "hat", "jewelry", "belt", "tie", "watch", "sunglasses", "scarf"] {
+        #expect(ClothingType(rawValue: name) != nil, "\(name) is gone")
+    }
+}
+
+@Test func everyGroupHasTypes() {
+    for group in ClothingGroup.allCases { #expect(!group.types.isEmpty) }
+}
+
+@Test func uncommonTypesNeedAClearMatch() {
+    // nearly a tie goes to the everyday type, a clear match still wins
+    #expect(Guess.rank([1, 0.02], against: [.golfPants: [1, 0.02], .chinos: [1, 0.12]]).first?.type == .chinos)
+    #expect(Guess.rank([1, 0], against: [.golfPants: [1, 0], .chinos: [1, 0.6]]).first?.type == .golfPants)
+}

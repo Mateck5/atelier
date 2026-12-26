@@ -57,7 +57,7 @@ public struct Mask: Sendable, Equatable {
         let pieces = areas(where: solid)
         let largest = pieces.map(\.count).max() ?? 0
         for piece in pieces where piece.count * 50 < largest { for pixel in piece { solid[pixel] = false } }
-        for gap in areas(where: solid.map { !$0 }) where gap.count * 2000 < largest {
+        for gap in areas(where: solid.map { !$0 }) where gap.count * 600 < largest {
             let touchesEdge = gap.contains { $0 % width == 0 || $0 % width == width - 1 || $0 < width || $0 >= width * (height - 1) }
             if !touchesEdge { for pixel in gap { solid[pixel] = true } }
         }
@@ -66,6 +66,53 @@ public struct Mask: Sendable, Equatable {
         for _ in 0..<2 { soft = blurred(soft, radius: radius) }
         // Steepening the blurred edge keeps it crisp. Starting above the middle trims the thin rim of background.
         return Mask(width: width, height: height, alpha: soft.map { UInt8(min(1, max(0, ($0 - 0.42) / 0.3)) * 255) })
+    }
+
+    /// Takes over what the owner erased or brought back in an older version of this mask. Thin differences along the edge are not
+    /// edits, and neither are holes in the middle: the 0.6 cleanup made both by mistake.
+    public func keepingEdits(from old: Mask) -> Mask {
+        guard old.width == width, old.height == height else { return self }
+        let reach = max(6, max(width, height) / 160)
+        var result = alpha
+        let restored = Self.thickParts(of: zip(old.alpha, alpha).map { $0 > 127 && $1 <= 127 }, width, height, reach)
+        for pixel in result.indices where restored[pixel] { result[pixel] = old.alpha[pixel] }
+        let erased = Mask(width: width, height: height, alpha: Self.thickParts(of: zip(old.alpha, alpha).map { $0 <= 127 && $1 > 127 }, width, height, reach).map { $0 ? 255 : 0 })
+        for area in erased.areas(where: erased.alpha.map { $0 > 0 }) {
+            let reachesEdge = area.contains { pixel in
+                let x = pixel % width, y = pixel / width
+                return x < 2 || y < 2 || x >= width - 2 || y >= height - 2
+                    || alpha[pixel - 2] <= 127 || alpha[pixel + 2] <= 127 || alpha[pixel - 2 * width] <= 127 || alpha[pixel + 2 * width] <= 127
+            }
+            if reachesEdge { for pixel in area { result[pixel] = old.alpha[pixel] } }
+        }
+        return Mask(width: width, height: height, alpha: result)
+    }
+
+    /// Drops everything narrower than about twice `reach`.
+    private static func thickParts(of parts: [Bool], _ width: Int, _ height: Int, _ reach: Int) -> [Bool] {
+        func sweep(_ input: [Bool], keeps test: (Int, Int) -> Bool) -> [Bool] {
+            var totals = [Int32](repeating: 0, count: (width + 1) * (height + 1))
+            for y in 0..<height {
+                var row: Int32 = 0
+                for x in 0..<width {
+                    row += input[y * width + x] ? 1 : 0
+                    totals[(y + 1) * (width + 1) + x + 1] = totals[y * (width + 1) + x + 1] + row
+                }
+            }
+            var output = input
+            for y in 0..<height {
+                let top = max(0, y - reach), bottom = min(height, y + reach + 1)
+                for x in 0..<width {
+                    let left = max(0, x - reach), right = min(width, x + reach + 1)
+                    let count = totals[bottom * (width + 1) + right] - totals[top * (width + 1) + right] - totals[bottom * (width + 1) + left] + totals[top * (width + 1) + left]
+                    output[y * width + x] = test(Int(count), (bottom - top) * (right - left))
+                }
+            }
+            return output
+        }
+        let cores = sweep(parts) { count, area in count == area }
+        let grown = sweep(cores) { count, _ in count > 0 }
+        return zip(grown, parts).map { $0 && $1 }
     }
 
     /// Erases or brings back a stroke. Points and radius are in pixels.

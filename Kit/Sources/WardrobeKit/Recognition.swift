@@ -13,7 +13,7 @@ public struct Guess: Codable, Sendable, Equatable {
 
     /// Compares a picture's fingerprint with the fingerprint of each type's description, best match first.
     public static func rank(_ fingerprint: [Float], against descriptions: [ClothingType: [Float]]) -> [Guess] {
-        let scores = descriptions.compactMap { type, description in similarity(fingerprint, description).map { (type, exp(($0 - 1) * 100)) } }
+        let scores = descriptions.compactMap { type, description in similarity(fingerprint, description).map { (type, exp(($0 - 1) * 100) * (type.isUncommon ? 0.3 : 1)) } }
         let total = scores.map(\.1).reduce(0, +)
         guard total > 0 else { return [] }
         return scores.sorted { ($0.1, $1.0.rawValue) > ($1.1, $0.0.rawValue) }.map { Guess(type: $0.0, confidence: $0.1 / total) }

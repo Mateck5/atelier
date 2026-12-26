@@ -31,7 +31,7 @@ struct PieceEditor: View {
                     Menu {
                         ForEach(ClothingGroup.allCases, id: \.self) { group in
                             Menu(group.title) {
-                                ForEach(ClothingType.allCases.filter { $0.group == group }, id: \.self) { type in
+                                ForEach(group.types, id: \.self) { type in
                                     Button(type.title) { choose(type) }
                                 }
                             }

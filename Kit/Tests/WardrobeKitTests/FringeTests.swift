@@ -83,3 +83,52 @@ private func at(_ m: Mask, _ x: Int, _ y: Int) -> UInt8 { m.alpha[y * m.width + 
     let i = (200 * 400 + 103) * 4
     #expect(Array(pixels[i..<i + 4]) == navy)
 }
+
+// MARK: Pieces with several colors, from the owner's 0.6 screenshots
+
+private func paint(_ pixels: inout [UInt8], _ columns: Range<Int>, _ rows: Range<Int>, _ color: [UInt8]) {
+    for y in rows { for x in columns { for c in 0..<4 { pixels[(y * 400 + x) * 4 + c] = color[c] } } }
+}
+private let grayFloor: [UInt8] = [150, 140, 130, 255], navy: [UInt8] = [35, 42, 55, 255]
+
+@Test func keepsASoleTheColorOfTheFloor() {
+    var (pixels, mask) = scene(piece: navy, background: grayFloor, extra: 0)
+    paint(&pixels, 100..<300, 270..<300, [152, 143, 134, 255])
+    #expect(mask.trimmingBackground(in: pixels) == mask)
+}
+
+@Test func keepsAThinStrapTheColorOfTheFloor() {
+    var (pixels, mask) = scene(piece: [150, 105, 65, 255], background: [70, 50, 45, 255], extra: 0)
+    var alpha = mask.alpha
+    paint(&pixels, 300..<390, 200..<209, [66, 45, 42, 255])
+    for y in 200..<209 { for x in 300..<390 { alpha[y * 400 + x] = 255 } }
+    mask = Mask(width: 400, height: 400, alpha: alpha)
+    let trimmed = mask.trimmingBackground(in: pixels)
+    for x in 310..<390 { #expect(at(trimmed, x, 204) == 255) }
+}
+
+@Test func neverWidensAHole() {
+    var (pixels, mask) = scene(piece: navy, background: grayFloor, extra: 0)
+    paint(&pixels, 180..<220, 180..<220, [150, 140, 128, 255]) // a light insole with a small gap in the mask
+    var alpha = mask.alpha
+    for y in 197..<203 { for x in 197..<203 { alpha[y * 400 + x] = 0 } }
+    mask = Mask(width: 400, height: 400, alpha: alpha)
+    #expect(mask.trimmingBackground(in: pixels) == mask)
+}
+
+@Test func keepsTheColorOfASole() {
+    let sole: [UInt8] = [152, 143, 134, 255]
+    var (pixels, mask) = scene(piece: navy, background: grayFloor, extra: 0)
+    paint(&pixels, 100..<300, 270..<300, sole)
+    mask.removingTint(from: &pixels)
+    let i = (297 * 400 + 200) * 4
+    #expect(Array(pixels[i..<i + 4]) == sole)
+}
+
+@Test func trimsADarkLineAroundAWhiteShirt() {
+    // floor and shirt are both colorless, so only brightness tells them apart
+    let (pixels, mask) = scene(piece: [215, 214, 210, 255], background: [60, 58, 56, 255], extra: 4)
+    let trimmed = mask.trimmingBackground(in: pixels)
+    #expect(at(trimmed, 97, 200) == 0)
+    #expect(at(trimmed, 103, 200) == 255)
+}

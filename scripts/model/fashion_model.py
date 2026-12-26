@@ -3,32 +3,243 @@
   fashion_model.py score   <model>
   fashion_model.py convert <model> <output folder>
 """
-import collections, json, pathlib, sys
+import collections, json, math, pathlib, sys
 import torch
 
 MODELS = {"fashion-clip": "patrickjohncyh/fashion-clip", "fashion-siglip": "Marqo/marqo-fashionSigLIP"}
 # Keys match ClothingType in the app.
 WORDS = {
-    "tee": ["short-sleeve t-shirt", "crew neck tee"], "longSleeve": ["long-sleeve t-shirt"], "polo": ["polo shirt with a collar and short sleeves"],
-    "quarterZip": ["quarter-zip pullover", "half-zip sweater with a high collar"], "shirt": ["button-up shirt with a collar", "dress shirt"],
-    "sweater": ["knit sweater", "chunky pullover sweater"], "fineKnit": ["thin fine-knit sweater", "merino crew neck"],
-    "workoutTop": ["athletic workout top", "sports tank top"], "overshirt": ["overshirt", "shirt jacket"], "denimJacket": ["denim jacket"],
-    "bomber": ["bomber jacket"], "blazer": ["blazer", "suit jacket"], "coat": ["long coat", "winter coat"], "hoodie": ["hoodie", "hooded sweatshirt"], "vest": ["sleeveless vest", "puffer vest"],
-    "jeans": ["pair of jeans", "denim pants"], "chinos": ["pair of chinos", "cotton casual pants"], "trousers": ["pair of dress pants", "formal trousers"],
-    "shorts": ["pair of shorts"], "skirt": ["skirt"], "dress": ["dress"], "sneakers": ["pair of sneakers", "casual shoes"], "boots": ["pair of boots"],
-    "dressShoes": ["pair of leather dress shoes", "oxford or derby shoes"], "runningShoes": ["pair of running shoes", "athletic sports shoes"],
+    "tee": ["short-sleeve t-shirt", "crew neck tee"],
+    "vNeck": ["v-neck t-shirt"],
+    "graphicTee": ["t-shirt with a large printed graphic"],
+    "longSleeve": ["long-sleeve t-shirt"],
+    "henley": ["henley shirt with a buttoned placket and no collar"],
+    "polo": ["polo shirt with a collar and short sleeves"],
+    "tankTop": ["tank top"],
+    "shirt": ["button-up shirt with a collar", "dress shirt"],
+    "shortSleeveShirt": ["short-sleeve button-up shirt"],
+    "flannel": ["plaid flannel shirt"],
+    "denimShirt": ["denim button-up shirt"],
+    "sweatshirt": ["crewneck sweatshirt"],
+    "hoodie": ["hoodie", "hooded sweatshirt"],
+    "quarterZip": ["quarter-zip pullover", "half-zip sweater with a high collar"],
+    "sweater": ["knit sweater", "chunky pullover sweater"],
+    "fineKnit": ["thin fine-knit sweater", "merino crew neck"],
+    "turtleneck": ["turtleneck sweater"],
+    "sweaterVest": ["sleeveless knit sweater vest"],
+    "jersey": ["sports team jersey"],
+    "workoutTop": ["athletic workout top"],
+    "blouse": ["women's blouse"],
+    "camisole": ["camisole with thin straps"],
+    "cropTop": ["crop top"],
+    "bodysuit": ["women's bodysuit top"],
+    "tunic": ["long tunic top"],
+    "corset": ["corset top"],
+    "offShoulder": ["off-the-shoulder top"],
+    "sportsBra": ["sports bra"],
+    "cardigan": ["cardigan sweater with buttons"],
+    "overshirt": ["overshirt", "shirt jacket"],
+    "blazer": ["blazer", "sport coat"],
+    "denimJacket": ["denim jacket"],
+    "leatherJacket": ["leather jacket"],
+    "bomber": ["bomber jacket"],
+    "trackJacket": ["zip-up track jacket"],
+    "fleece": ["fleece jacket"],
+    "zipHoodie": ["zip-up hoodie"],
+    "windbreaker": ["thin windbreaker jacket"],
+    "rainJacket": ["waterproof rain jacket"],
+    "puffer": ["quilted puffer jacket"],
+    "parka": ["parka with a hood"],
+    "coat": ["long wool overcoat", "winter coat"],
+    "trenchCoat": ["belted trench coat"],
+    "peacoat": ["double-breasted peacoat"],
+    "vest": ["sleeveless vest", "puffer vest"],
+    "cape": ["cape", "poncho"],
+    "shawl": ["shawl", "wrap for the shoulders"],
+    "kimono": ["open kimono jacket"],
+    "bolero": ["cropped bolero jacket"],
+    "jeans": ["pair of jeans", "denim pants"],
+    "chinos": ["pair of chinos", "cotton casual pants"],
+    "trousers": ["pair of dress pants", "formal trousers"],
+    "cargoPants": ["pair of cargo pants with side pockets"],
+    "corduroys": ["pair of corduroy pants"],
+    "linenPants": ["pair of loose linen pants"],
+    "golfPants": ["pair of golf pants"],
+    "joggers": ["pair of joggers with cuffed ankles"],
+    "sweatpants": ["pair of sweatpants"],
+    "trackPants": ["pair of track pants with side stripes"],
+    "wideLeg": ["pair of wide-leg pants"],
+    "leggings": ["pair of leggings"],
+    "capris": ["pair of capri pants"],
+    "shorts": ["pair of shorts", "chino shorts"],
+    "denimShorts": ["pair of denim shorts"],
+    "gymShorts": ["pair of athletic gym shorts"],
+    "bikeShorts": ["pair of tight bike shorts"],
+    "skirt": ["skirt", "knee-length skirt"],
+    "miniSkirt": ["mini skirt"],
+    "midiSkirt": ["midi skirt"],
+    "maxiSkirt": ["long maxi skirt"],
+    "skort": ["skort", "tennis skirt"],
+    "dress": ["dress"],
+    "sundress": ["light summer sundress"],
+    "shirtDress": ["button-up shirt dress"],
+    "sweaterDress": ["knit sweater dress"],
+    "cocktailDress": ["short cocktail dress"],
+    "maxiDress": ["long maxi dress"],
+    "gown": ["formal evening gown"],
+    "jumpsuit": ["jumpsuit"],
+    "romper": ["romper with shorts"],
+    "overalls": ["pair of denim overalls"],
+    "suit": ["matching two-piece suit"],
+    "suitJacket": ["suit jacket"],
+    "suitVest": ["formal waistcoat"],
+    "tuxedo": ["tuxedo with satin lapels"],
+    "pantsuit": ["women's pantsuit"],
+    "sneakers": ["pair of sneakers", "casual shoes"],
+    "highTops": ["pair of high-top sneakers"],
+    "runningShoes": ["pair of running shoes", "athletic sports shoes"],
     "golfShoes": ["pair of golf shoes"],
-    "sandals": ["pair of sandals", "flip flops"], "heels": ["pair of high heels"], "bag": ["handbag", "backpack"], "hat": ["hat", "baseball cap"],
-    "jewelry": ["necklace", "bracelet", "ring", "pair of earrings"], "belt": ["belt"], "tie": ["necktie"], "watch": ["wrist watch"],
-    "sunglasses": ["pair of sunglasses"], "scarf": ["scarf"],
+    "cleats": ["pair of cleats with studs"],
+    "dressShoes": ["pair of leather dress shoes", "oxford or derby shoes"],
+    "loafers": ["pair of loafers"],
+    "boatShoes": ["pair of boat shoes"],
+    "slipOns": ["pair of slip-on canvas shoes"],
+    "boots": ["pair of boots"],
+    "chelseaBoots": ["pair of chelsea boots"],
+    "hikingBoots": ["pair of hiking boots"],
+    "ankleBoots": ["pair of women's heeled ankle boots"],
+    "kneeBoots": ["pair of knee-high boots"],
+    "cowboyBoots": ["pair of cowboy boots"],
+    "rainBoots": ["pair of rubber rain boots"],
+    "sandals": ["pair of sandals with straps"],
+    "slides": ["pair of slide sandals"],
+    "flipFlops": ["pair of flip flops"],
+    "flats": ["pair of ballet flats"],
+    "heels": ["pair of high heels", "pair of high-heeled pumps", "pair of strappy stiletto heels"],
+    "wedges": ["pair of wedge heels"],
+    "clogs": ["pair of clogs"],
+    "espadrilles": ["pair of espadrilles"],
+    "slippers": ["pair of house slippers"],
+    "bag": ["bag"],
+    "handbag": ["women's handbag"],
+    "tote": ["tote bag"],
+    "crossbody": ["crossbody bag with a long strap"],
+    "clutch": ["clutch purse"],
+    "backpack": ["backpack"],
+    "briefcase": ["briefcase", "laptop bag"],
+    "messengerBag": ["messenger bag"],
+    "duffel": ["duffel bag"],
+    "beltBag": ["belt bag", "fanny pack"],
+    "wallet": ["wallet"],
+    "jewelry": ["piece of jewelry"],
+    "necklace": ["necklace"],
+    "chain": ["metal neck chain"],
+    "bracelet": ["bracelet", "bangle"],
+    "ring": ["finger ring"],
+    "earrings": ["pair of earrings"],
+    "watch": ["wrist watch"],
+    "brooch": ["brooch", "lapel pin"],
+    "cufflinks": ["pair of cufflinks"],
+    "tieClip": ["metal tie clip"],
+    "belt": ["belt"],
+    "tie": ["necktie"],
+    "bowTie": ["bow tie"],
+    "pocketSquare": ["folded pocket square"],
+    "suspenders": ["pair of suspenders"],
+    "hat": ["hat with a brim"],
+    "cap": ["baseball cap"],
+    "beanie": ["knit beanie"],
+    "bucketHat": ["bucket hat"],
+    "sunHat": ["wide-brimmed straw sun hat"],
+    "fedora": ["fedora hat"],
+    "visor": ["sun visor cap"],
+    "sunglasses": ["pair of sunglasses"],
+    "eyeglasses": ["pair of eyeglasses with clear lenses"],
+    "scarf": ["scarf"],
+    "bandana": ["bandana", "silk neckerchief"],
+    "gloves": ["pair of gloves"],
+    "golfGlove": ["single golf glove"],
+    "headband": ["headband"],
+    "hairAccessory": ["hair clip", "scrunchie"],
+    "tights": ["pair of tights"],
+    "umbrella": ["umbrella"],
+    "swimTrunks": ["pair of swim trunks"],
+    "swimsuit": ["one-piece swimsuit"],
+    "bikini": ["bikini"],
+    "rashGuard": ["swim rash guard"],
+    "coverUp": ["sheer beach cover-up"],
+    "pajamas": ["pajama set"],
+    "nightgown": ["nightgown"],
+    "robe": ["bathrobe"],
+    "loungewear": ["matching lounge set"],
+    "kurta": ["kurta"],
+    "sari": ["sari"],
+    "lehenga": ["lehenga skirt set"],
+    "salwar": ["salwar kameez"],
+    "sherwani": ["sherwani"],
+    "abaya": ["abaya"],
+    "thobe": ["thobe"],
+    "hijab": ["hijab headscarf"],
+    "kimonoRobe": ["traditional japanese kimono with an obi"],
+    "hanbok": ["korean hanbok"],
+    "cheongsam": ["chinese cheongsam qipao dress"],
+    "aoDai": ["vietnamese ao dai"],
+    "dashiki": ["african print dashiki"],
+    "kilt": ["scottish tartan kilt"],
+    "guayabera": ["guayabera shirt"],
 }
 # Labels in the test photos, and which of our types count as right.
 LABELS = {
-    "Tshirts": "tee polo longSleeve", "Shirts": "shirt overshirt", "Casual Shoes": "sneakers", "Sports Shoes": "runningShoes sneakers", "Formal Shoes": "dressShoes",
-    "Sweaters": "sweater fineKnit quarterZip", "Sweatshirts": "hoodie sweater quarterZip", "Jackets": "bomber denimJacket overshirt coat", "Jeans": "jeans",
-    "Trousers": "trousers chinos", "Shorts": "shorts", "Skirts": "skirt", "Dresses": "dress", "Handbags": "bag", "Backpacks": "bag", "Heels": "heels",
-    "Sandals": "sandals", "Flip Flops": "sandals", "Watches": "watch", "Sunglasses": "sunglasses", "Belts": "belt", "Ties": "tie", "Caps": "hat",
-    "Scarves": "scarf", "Necklace and Chains": "jewelry", "Earrings": "jewelry",
+    "Tshirts": "tee vNeck graphicTee longSleeve henley polo jersey workoutTop",
+    "Shirts": "shirt shortSleeveShirt flannel denimShirt overshirt",
+    "Casual Shoes": "sneakers highTops slipOns loafers boatShoes",
+    "Sports Shoes": "runningShoes sneakers golfShoes hikingBoots highTops",
+    "Formal Shoes": "dressShoes loafers",
+    "Sweaters": "sweater fineKnit quarterZip turtleneck cardigan",
+    "Sweatshirts": "sweatshirt hoodie zipHoodie quarterZip trackJacket sweater",
+    "Jackets": "bomber denimJacket overshirt coat leatherJacket trackJacket fleece windbreaker rainJacket puffer parka zipHoodie vest",
+    "Blazers": "blazer suitJacket",
+    "Jeans": "jeans",
+    "Trousers": "trousers chinos linenPants cargoPants corduroys wideLeg golfPants suitPants",
+    "Track Pants": "trackPants joggers sweatpants",
+    "Shorts": "shorts gymShorts denimShorts",
+    "Skirts": "skirt miniSkirt midiSkirt maxiSkirt",
+    "Dresses": "dress sundress shirtDress sweaterDress cocktailDress maxiDress gown",
+    "Tops": "blouse camisole tankTop cropTop tunic offShoulder tee",
+    "Leggings": "leggings",
+    "Capris": "capris",
+    "Tunics": "tunic blouse",
+    "Jumpsuit": "jumpsuit romper",
+    "Handbags": "handbag tote crossbody bag clutch",
+    "Clutches": "clutch wallet handbag",
+    "Backpacks": "backpack",
+    "Wallets": "wallet clutch",
+    "Laptop Bag": "briefcase messengerBag",
+    "Duffel Bag": "duffel",
+    "Heels": "heels wedges sandals",
+    "Flats": "flats loafers",
+    "Sandals": "sandals slides",
+    "Flip Flops": "flipFlops slides sandals",
+    "Watches": "watch",
+    "Sunglasses": "sunglasses",
+    "Belts": "belt",
+    "Ties": "tie",
+    "Caps": "cap",
+    "Scarves": "scarf shawl",
+    "Gloves": "gloves",
+    "Cufflinks": "cufflinks",
+    "Necklace and Chains": "necklace chain",
+    "Earrings": "earrings",
+    "Ring": "ring",
+    "Bracelet": "bracelet",
+    "Bangle": "bracelet",
+    "Kurtas": "kurta",
+    "Kurtis": "kurta tunic",
+    "Sarees": "sari",
+    "Night suits": "pajamas loungewear",
+    "Nightdress": "nightgown",
+    "Swimwear": "swimsuit bikini swimTrunks",
+    "Lounge Pants": "sweatpants joggers trackPants linenPants pajamas loungewear",
 }
 
 
@@ -70,6 +281,21 @@ def load(name):
     return image.eval(), text
 
 
+def check_types():
+    """Stops if this list and the app's types have drifted apart."""
+    import re
+    swift = (pathlib.Path(__file__).parents[2] / "Kit/Sources/WardrobeKit/ClothingType.swift").read_text()
+    known = set(re.findall(r'case \.(\w+): "', swift.split("public enum ClothingType")[1]))
+    if set(WORDS) - known:
+        sys.exit(f"Not in the app: {sorted(set(WORDS) - known)}")
+
+
+def uncommon():
+    import re
+    swift = (pathlib.Path(__file__).parents[2] / "Kit/Sources/WardrobeKit/ClothingType.swift").read_text()
+    return set(re.findall(r"\.(\w+)", swift.split("var isUncommon")[1].split(": true")[0]))
+
+
 def descriptions(text):
     found = {}
     for key, words in WORDS.items():
@@ -107,10 +333,12 @@ def score(name, each=40):
             picked[label].append(index)
     first = third = total = 0
     seen, names = [], []
+    rare = uncommon()
+    handicap = torch.tensor([math.log(0.3) / 100 if key in rare else 0.0 for key in keys])  # the same as in Recognition.swift
     for label, indexes in picked.items():
         vectors = image(torch.stack([square(photos[i]["image"]) for i in indexes]))
         seen, names = seen + [vectors], names + [label] * len(indexes)
-        ranks = (vectors @ table.T).argsort(descending=True)[:, :3].tolist()
+        ranks = (vectors @ table.T + handicap).argsort(descending=True)[:, :3].tolist()
         right = set(LABELS[label].split())
         one, three = sum(keys[r[0]] in right for r in ranks), sum(any(keys[k] in right for k in r) for r in ranks)
         wrong = collections.Counter(keys[r[0]] for r in ranks if keys[r[0]] not in right).most_common(2)
@@ -145,6 +373,7 @@ def convert(name, folder):
 
 
 if __name__ == "__main__":
+    check_types()
     torch.manual_seed(0)
     with torch.no_grad():
         score(sys.argv[2]) if sys.argv[1] == "score" else convert(sys.argv[2], sys.argv[3])

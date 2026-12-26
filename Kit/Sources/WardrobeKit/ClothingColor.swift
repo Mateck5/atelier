@@ -56,6 +56,12 @@ public struct ClothingColor: Codable, Sendable, Equatable {
             sums[name] = (sum.red + red, sum.green + green, sum.blue + blue, sum.count + 1)
             total += 1
         }
+        // White in shade measures gray. If the lit part of the same piece is white, it's all white.
+        if let gray = sums["Gray"], let white = sums["White"], gray.red + gray.green + gray.blue > gray.count * 3 * 0.68, white.count >= total * 0.08 {
+            sums["Gray"] = nil
+            sums["White"] = (white.red * gray.count / white.count + white.red, white.green * gray.count / white.count + white.green,
+                             white.blue * gray.count / white.count + white.blue, white.count + gray.count)
+        }
         return sums.sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }
             .filter { $0.value.count >= total * 0.15 }
             .prefix(3)

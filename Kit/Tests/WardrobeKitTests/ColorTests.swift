@@ -50,3 +50,9 @@ private func pixels(_ parts: [(count: Int, color: [UInt8])]) -> [UInt8] { parts.
     #expect(Tone.warmth(makingNeutral: ClothingColor(red: 0, green: 0, blue: 0)) == 0)
     #expect(Tone.warmth(makingNeutral: ClothingColor(red: 1, green: 0.1, blue: 0)) == -1)
 }
+
+@Test func whiteShirtInShadeIsStillWhite() {
+    // the owner's shirt: mostly shade, with sun across the bottom
+    #expect(ClothingColor.main(in: pixels([(300, [192, 191, 186, 255]), (120, [220, 226, 235, 255])])).first?.name == "White")
+    #expect(ClothingColor.main(in: pixels([(400, [150, 150, 148, 255]), (30, [190, 190, 188, 255])])).first?.name == "Gray")
+}

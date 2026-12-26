@@ -1,30 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// The band of pixels just inside the edge of a piece, and how much of each one is really background.
+/// The band of pixels just inside the outer edge of a piece, and how much of each one is really background.
 ///
-/// Each pixel's tint is placed on a line from the fabric further in (0) to the background just outside (1).
-/// Where the piece and the background look alike, or a color lies off that line, such as a contrasting trim, it counts as fabric.
+/// Each pixel's color is placed on a line from the fabric further in (0) to the background just outside (1).
+/// Leftover background is a thin line with fabric right behind it. Anything background-colored that goes deeper than the band,
+/// such as a gray sole on a gray floor, or that has nothing behind it, such as a strap, is part of the piece and counts as 0.
 private struct Fringe {
     /// Pixels by distance from the edge, outermost first.
     let rings: [[Int]]
     let depth: [Int16]
     /// 0 fabric ... 1 background, evened out over neighboring pixels.
-    private(set) var share: [Int: Float] = [:]
-    let outside: ColorMap, inside: ColorMap
-    private let width: Int, height: Int
+    private(set) var share: [Float]
+    let inside: ColorMap
 
     init(mask: Mask, pixels: [UInt8]) {
         let width = mask.width, height = mask.height, alpha = mask.alpha
-        let limit = max(8, max(width, height) / 100)
-        self.width = width
-        self.height = height
+        let limit = max(8, max(width, height) / 240)
+
+        // Only what's connected to the border of the photo is outside. Gaps within a piece are left alone.
+        var isOutside = [Bool](repeating: false, count: alpha.count)
+        var stack: [Int] = []
+        func enter(_ pixel: Int) { if alpha[pixel] == 0, !isOutside[pixel] { isOutside[pixel] = true; stack.append(pixel) } }
+        for x in 0..<width { enter(x); enter((height - 1) * width + x) }
+        for y in 0..<height { enter(y * width); enter(y * width + width - 1) }
+        while let pixel = stack.popLast() { Self.neighbors(pixel, width, height, enter) }
+
         var rings: [[Int]] = []
         var depth = [Int16](repeating: 0, count: alpha.count) // 0: outside, or further in than the band
         var ring: [Int] = []
         for pixel in alpha.indices where alpha[pixel] > 0 {
             var isEdge = false
-            Self.neighbors(pixel, width, height) { if alpha[$0] == 0 { isEdge = true } }
+            Self.neighbors(pixel, width, height) { if isOutside[$0] { isEdge = true } }
             if isEdge { depth[pixel] = 1; ring.append(pixel) }
         }
         while !ring.isEmpty, rings.count < limit {
@@ -40,25 +47,46 @@ private struct Fringe {
         let band = depth
         self.depth = band
         self.rings = rings
-        outside = ColorMap(pixels, width, height) { alpha[$0] == 0 }
-        inside = ColorMap(pixels, width, height) { band[$0] == 0 && alpha[$0] > 0 }
+        let outside = ColorMap(pixels, width, height) { isOutside[$0] }
+        let inside = ColorMap(pixels, width, height) { band[$0] == 0 && alpha[$0] > 0 }
+        self.inside = inside
 
-        let inside = inside, outside = outside
         var raw = [Float](repeating: 0, count: alpha.count)
-        for pixel in rings.joined() { raw[pixel] = Self.share(Tint(pixels, pixel), inside.tint(at: pixel), outside.tint(at: pixel)) }
+        for pixel in rings.joined() { raw[pixel] = Self.share(pixels, pixel, inside.color(at: pixel), outside.color(at: pixel)) }
         let reach = max(1, limit / 6)
-        share.reserveCapacity(rings.reduce(0) { $0 + $1.count })
+        var share = [Float](repeating: 0, count: alpha.count)
         for pixel in rings.joined() {
             let x = pixel % width, y = pixel / width
             var sum: Float = 0, count: Float = 0
             for row in max(0, y - reach)...min(height - 1, y + reach) {
-                for column in max(0, x - reach)...min(width - 1, x + reach) where depth[row * width + column] > 0 {
+                for column in max(0, x - reach)...min(width - 1, x + reach) where band[row * width + column] > 0 {
                     sum += raw[row * width + column]
                     count += 1
                 }
             }
             share[pixel] = sum / count
         }
+
+        // Find background-colored parts that don't end in fabric, then spread that along the edge so cuts never start or stop abruptly.
+        var isPiece = [Bool](repeating: false, count: alpha.count)
+        var front: [Int] = []
+        for (index, ring) in rings.enumerated().reversed() {
+            for pixel in ring where share[pixel] > 0.3 {
+                var deeper = 0, partOfPiece = false
+                Self.neighbors(pixel, width, height) {
+                    if alpha[$0] > 0, band[$0] == 0 || band[$0] > index + 1 { deeper += 1 }
+                    if isPiece[$0], band[$0] > index + 1 { partOfPiece = true }
+                }
+                if index == rings.count - 1 || deeper == 0 || partOfPiece { isPiece[pixel] = true; front.append(pixel) }
+            }
+        }
+        for _ in 0..<limit * 3 {
+            var next: [Int] = []
+            for pixel in front { Self.neighbors(pixel, width, height) { if band[$0] > 0, !isPiece[$0] { isPiece[$0] = true; next.append($0) } } }
+            front = next
+        }
+        for pixel in rings.joined() where isPiece[pixel] { share[pixel] = 0 }
+        self.share = share
     }
 
     static func neighbors(_ pixel: Int, _ width: Int, _ height: Int, _ visit: (Int) -> Void) {
@@ -69,14 +97,26 @@ private struct Fringe {
         if pixel < width * (height - 1) { visit(pixel + width) }
     }
 
-    private static func share(_ color: Tint, _ fabric: Tint?, _ background: Tint?) -> Float {
+    private static func share(_ pixels: [UInt8], _ pixel: Int, _ fabric: SIMD3<Float>?, _ background: SIMD3<Float>?) -> Float {
         guard let fabric, let background else { return 0 }
-        let line = (background.red - fabric.red, background.blue - fabric.blue), length = line.0 * line.0 + line.1 * line.1
+        // Brightness only counts when the two differ a lot, because folds and shadows change it too.
+        let usesLight = abs(light(fabric) - light(background)) > 0.35
+        let start = place(fabric, usesLight), line = place(background, usesLight) - start
+        let length = (line * line).sum()
         guard length > 0.004 else { return 0 }
-        let offset = (color.red - fabric.red, color.blue - fabric.blue)
-        let along = (offset.0 * line.0 + offset.1 * line.1) / length
-        let aside = abs(offset.0 * line.1 - offset.1 * line.0) / length
-        return along > 0 && aside < 0.6 ? min(1, along) : 0
+        let i = pixel * 4
+        let offset = place(SIMD3(Float(pixels[i]), Float(pixels[i + 1]), Float(pixels[i + 2])) / 255, usesLight) - start
+        let along = (offset * line).sum() / length
+        let aside = offset - line * along
+        return along > 0 && (aside * aside).sum() < 0.36 * length ? min(1, along) : 0
+    }
+
+    private static func light(_ color: SIMD3<Float>) -> Float { color.sum() / 3 }
+
+    /// A color as its tint, which stays the same in shadow, and its brightness if that's wanted.
+    private static func place(_ color: SIMD3<Float>, _ usesLight: Bool) -> SIMD3<Float> {
+        let sum = color.sum() + 0.06
+        return SIMD3(color.x / sum, color.z / sum, usesLight ? light(color) * 0.5 : 0)
     }
 }
 
@@ -91,7 +131,7 @@ extension Mask {
             for pixel in ring {
                 var deeper = 0, cut = 0
                 Fringe.neighbors(pixel, width, height) { if fringe.depth[$0] > index + 1 { deeper += 1; if result[$0] == 0 { cut += 1 } } }
-                if fringe.share[pixel, default: 0] > 0.55 || (deeper > 0 && cut == deeper) { result[pixel] = 0 }
+                if fringe.share[pixel] > 0.55 || (deeper > 0 && cut == deeper) { result[pixel] = 0 }
             }
         }
         return result == alpha ? self : Mask(width: width, height: height, alpha: result)
@@ -101,7 +141,8 @@ extension Mask {
     func removingTint(from pixels: inout [UInt8]) {
         guard pixels.count == width * height * 4 else { return }
         let fringe = Fringe(mask: self, pixels: pixels)
-        for (pixel, share) in fringe.share where share > 0.08 {
+        for pixel in fringe.rings.joined() where fringe.share[pixel] > 0.08 {
+            let share = fringe.share[pixel]
             guard let fabric = fringe.inside.color(at: pixel) else { continue }
             let i = pixel * 4
             let light = 0.3 * Float(pixels[i]) + 0.59 * Float(pixels[i + 1]) + 0.11 * Float(pixels[i + 2])
@@ -112,21 +153,6 @@ extension Mask {
                 pixels[i + channel] = UInt8(min(255, max(0, own + (fabric[channel] / fabricLight * light - own) * amount)))
             }
         }
-    }
-}
-
-/// A color without its brightness, so floor in shadow still counts as floor.
-private struct Tint {
-    var red: Float, blue: Float
-
-    init(red: Float, green: Float, blue: Float) {
-        let sum = red + green + blue + 0.06
-        self.red = red / sum
-        self.blue = blue / sum
-    }
-
-    init(_ pixels: [UInt8], _ pixel: Int) {
-        self.init(red: Float(pixels[pixel * 4]) / 255, green: Float(pixels[pixel * 4 + 1]) / 255, blue: Float(pixels[pixel * 4 + 2]) / 255)
     }
 }
 
@@ -162,6 +188,4 @@ private struct ColorMap {
         let sum = sums[(pixel / width) * Self.size / height * Self.size + (pixel % width) * Self.size / width]
         return sum.w > 0 ? SIMD3(sum.x, sum.y, sum.z) / sum.w : nil
     }
-
-    func tint(at pixel: Int) -> Tint? { color(at: pixel).map { Tint(red: $0.x, green: $0.y, blue: $0.z) } }
 }

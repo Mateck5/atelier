@@ -71,3 +71,19 @@ private func at(_ m: Mask, _ x: Int, _ y: Int) -> UInt8 { m.alpha[y * m.width + 
     let m = mask(100, 100) { x, y in y < 40 ? (10..<90).contains(x) : (30..<70).contains(x) }
     #expect(abs(m.bodyWidth - 0.5) < 0.02)
 }
+
+@Test func redoingEdgesRepairsBitesAndKeepsErasing() {
+    let fresh = mask(1000, 1000) { x, y in (100..<900).contains(x) && (100..<900).contains(y) }
+    let old = mask(1000, 1000) { x, y in
+        let bite = x < 110 && (300..<340).contains(y)           // a shallow bite from the 0.6 cleanup
+        let hole = (500..<540).contains(x) && (500..<540).contains(y) // a hole it widened
+        let erased = x > 780 && y > 780                         // a corner the owner erased
+        let restored = (300..<400).contains(x) && (40..<100).contains(y) // a part the owner brought back
+        return ((100..<900).contains(x) && (100..<900).contains(y) && !bite && !hole && !erased) || restored
+    }
+    let result = fresh.keepingEdits(from: old)
+    #expect(at(result, 104, 320) == 255)
+    #expect(at(result, 520, 520) == 255)
+    #expect(at(result, 850, 850) == 0)
+    #expect(at(result, 350, 70) == 255)
+}

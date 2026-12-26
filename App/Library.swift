@@ -25,7 +25,7 @@ final class Library {
         await cutOutWaiting()
         // Pieces from earlier versions have no colors or fingerprint yet.
         for item in items where !item.needsRetake && !isWaiting(item) {
-            if item.edges == nil { await trimEdges(of: item) }
+            if item.edges != Self.edgeVersion { await refreshEdges(of: item) }
             if item.fingerprint == nil { await identify(item.id) }
         }
     }
@@ -69,7 +69,7 @@ final class Library {
             do {
                 if let result {
                     try await store.setCutOut(result.picture, mask: result.mask, tone: result.tone, photo: result.photo, for: next.id)
-                    await change(next.id) { $0.edges = 1 }
+                    await change(next.id) { $0.edges = Self.edgeVersion }
                     await identify(next.id)
                 } else {
                     try await store.markForRetake(next.id)
@@ -97,12 +97,15 @@ final class Library {
         return true
     }
 
-    /// Gives a piece from an earlier version the newer edge cleanup. Its light and color stay as they are.
-    private func trimEdges(of item: TrialItem) async {
-        if let result = await Self.redraw(store.photoURL(item.id), store.maskURL(item.id), item.tone ?? Tone(), trims: true) {
+    /// Goes up when the edge cleanup improves, so older pieces are cut out again once.
+    nonisolated private static let edgeVersion = 2
+
+    /// Cuts out an older piece again from its photo. Its light, color, and anything erased or brought back by hand stay as they are.
+    private func refreshEdges(of item: TrialItem) async {
+        if let result = await Self.cutOutAgain(store.photoURL(item.id), store.maskURL(item.id), item.tone ?? Tone()) {
             _ = await save(result.picture, mask: result.mask, tone: result.tone, photo: result.photo, for: item)
         }
-        await change(item.id) { $0.edges = 1 }
+        await change(item.id) { $0.edges = Self.edgeVersion }
     }
 
     // MARK: Names and types
@@ -190,20 +193,30 @@ final class Library {
         ImageFiles.load(file, maxPixels: 448).map { Look(picture: $0, colors: CutOut.mainColors(of: $0)) }
     }
 
-    private nonisolated static func redraw(_ photoFile: URL, _ maskFile: URL, _ tone: Tone, trims: Bool = false) async -> Finished? {
-        guard var photo = ImageFiles.load(photoFile, maxPixels: photoSize), let gray = ImageFiles.load(maskFile, maxPixels: photoSize),
-              var mask = Mask(gray, width: photo.width, height: photo.height) else { return nil }
-        if trims {
-            mask = mask.trimmingBackground(of: photo)
-            photo = CutOut.removingTint(from: photo, mask: mask)
-        }
-        guard let saved = mask.image.flatMap(ImageFiles.png), let result = try? CutOut.render(photo, mask: mask, tone: tone),
+    private nonisolated static func redraw(_ photoFile: URL, _ maskFile: URL, _ tone: Tone) async -> Finished? {
+        guard let photo = ImageFiles.load(photoFile, maxPixels: photoSize), let gray = ImageFiles.load(maskFile, maxPixels: photoSize),
+              let mask = Mask(gray, width: photo.width, height: photo.height) else { return nil }
+        return finish(photo, mask, tone)
+    }
+
+    private nonisolated static func cutOutAgain(_ photoFile: URL, _ maskFile: URL, _ tone: Tone) async -> Finished? {
+        guard let saved = ImageFiles.load(photoFile, maxPixels: photoSize), let gray = ImageFiles.load(maskFile, maxPixels: photoSize),
+              let old = Mask(gray, width: saved.width, height: saved.height), let fresh = try? await CutOut.run(on: saved) else { return nil }
+        let mask = fresh.keepingEdits(from: old), photo = CutOut.removingTint(from: saved, mask: mask)
+        var result = finish(photo, mask, tone)
+        result?.photo = ImageFiles.heic(photo)
+        return result
+    }
+
+    private nonisolated static func finish(_ photo: CGImage, _ mask: Mask, _ tone: Tone) -> Finished? {
+        guard let gray = mask.image.flatMap(ImageFiles.png), let result = try? CutOut.render(photo, mask: mask, tone: tone),
               let picture = ImageFiles.png(result.image) else { return nil }
-        return Finished(picture: picture, mask: saved, tone: tone, photo: trims ? ImageFiles.heic(photo) : nil)
+        return Finished(picture: picture, mask: gray, tone: tone)
     }
 
     private struct Finished: Sendable {
-        var picture: Data, mask: Data, tone: Tone, photo: Data?
+        var picture: Data, mask: Data, tone: Tone
+        var photo: Data? = nil
     }
 
     nonisolated static let photoSize = 2400

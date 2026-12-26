@@ -1,5 +1,11 @@
 # What's new
 
+## 0.6.1
+
+- Fixed: edge cleanup could bite into soles, straps and other parts that match the floor. Pieces you already scanned are repaired when you open the app.
+- Fixed: white clothes in shade were called gray.
+- 189 types of clothing to choose from, up from 36.
+
 ## 0.6
 
 - Atelier recognizes what each piece is and suggests a name. Correct it with one tap, and it remembers for similar pieces.
