@@ -24,6 +24,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.6",
+          "buildVersion": "5",
+          "date": "2026-12-26",
+          "localizedDescription": "- Atelier recognizes what each piece is and suggests a name. Correct it with one tap, and it remembers for similar pieces.\n- Name pieces yourself.\n- New scans have their color corrected for the light in your room.\n- Set White: tap something white or gray in a photo to get the color exactly right, then use it for the rest of the pile.\n- Less leftover floor around the edges, including on the pieces you already have.\n- The download is about 80 MB larger, because recognition happens on your phone.",
+          "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6/Atelier.ipa",
+          "size": 83115827,
+          "sha256": "0905ff135431e4e424184982e840cdd9550d9fd79951add988a072cc83d3d932",
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.5",
           "buildVersion": "4",
           "date": "2026-12-26",
@@ -54,11 +64,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.5",
+      "version": "0.6",
       "versionDate": "2026-12-26",
-      "versionDescription": "- Cut-outs get smoother edges and more even light automatically, including the ones you already have.\n- New Touch Up screen: adjust brightness, shadows, reflections and warmth, erase leftovers, or bring back parts that were cut off.\n- Pieces now show only the cut-out, not the original photo.",
-      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.5/Atelier.ipa",
-      "size": 515971,
+      "versionDescription": "- Atelier recognizes what each piece is and suggests a name. Correct it with one tap, and it remembers for similar pieces.\n- Name pieces yourself.\n- New scans have their color corrected for the light in your room.\n- Set White: tap something white or gray in a photo to get the color exactly right, then use it for the rest of the pile.\n- Less leftover floor around the edges, including on the pieces you already have.\n- The download is about 80 MB larger, because recognition happens on your phone.",
+      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6/Atelier.ipa",
+      "size": 83115827,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
