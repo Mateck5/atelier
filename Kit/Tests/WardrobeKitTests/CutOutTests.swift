@@ -1,6 +1,7 @@
 #if canImport(CoreGraphics)
 import CoreGraphics
 import CoreVideo
+import Foundation
 import Testing
 @testable import WardrobeKit
 
@@ -26,22 +27,33 @@ private func mask(_ width: Int, _ height: Int, inside: (Int, Int) -> Bool) -> CV
     return buffer!
 }
 
-@Test func trimsToThePiece() throws {
-    let result = try CutOut.trim(solidImage(100, 100), mask: mask(100, 100) { (20..<60).contains($0) && (20..<60).contains($1) })
+private func kept(_ width: Int, _ height: Int, _ inside: (Int, Int) -> Bool) -> Mask { Mask(mask(width, height, inside: inside)) }
+
+@Test func cropsToThePiece() throws {
+    let result = try CutOut.render(solidImage(100, 100), mask: kept(100, 100) { (20..<60).contains($0) && (20..<60).contains($1) })
     #expect(result.image.width == 56)
     #expect(result.image.height == 56)
 }
 
 @Test func emptyMaskThrowsNothingFound() {
-    #expect(throws: CutOutError.nothingFound) { try CutOut.trim(solidImage(100, 100), mask: mask(100, 100) { _, _ in false }) }
+    #expect(throws: CutOutError.nothingFound) { try CutOut.render(solidImage(100, 100), mask: kept(100, 100) { _, _ in false }) }
 }
 
-@Test func measuresTheBodyWithoutTheSleeves() throws {
-    // sleeves 10...89 in the top half, body 30...69 below
-    let result = try CutOut.trim(solidImage(100, 100), mask: mask(100, 100) { x, y in
-        y < 40 ? (10..<90).contains(x) : (30..<70).contains(x)
-    })
-    #expect(abs(result.bodyWidth - 0.5) < 0.02)
+@Test func savedMaskReadsBackTheSame() throws {
+    let original = kept(90, 60) { x, y in x < 40 && y < 20 }
+    let image = try #require(original.image)
+    #expect(Mask(image, width: 90, height: 60) == original)
+}
+
+@Test func toldApartDimRoomsFromDarkClothes() {
+    #expect(CutOut.highlight(of: solidImage(50, 50)) < 0.6)
+}
+
+@Test func workspaceShowsWhatWasCutAway() throws {
+    let image = try #require(CutOut.workspace(twoToneImage(100, 60), mask: kept(100, 60) { x, _ in x < 50 }))
+    #expect(pixel(image, 20, 10) == [255, 0, 0, 255])   // kept: full color, right way up
+    let faded = pixel(image, 80, 10)
+    #expect(faded[0] > 200 && faded[1] > 120)           // cut away: faded
 }
 
 /// Red on the top half, blue on the bottom half.
@@ -65,7 +77,7 @@ private func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> [UInt8] {
 
 @Test func keepsThePieceUpright() throws {
     // the clothing is only in the red top half
-    let result = try CutOut.trim(twoToneImage(100, 60), mask: mask(100, 60) { x, y in x < 50 && y < 20 })
+    let result = try CutOut.render(twoToneImage(100, 60), mask: kept(100, 60) { x, y in x < 50 && y < 20 })
     #expect(result.image.width == 66)
     #expect(result.image.height == 36)
     #expect(pixel(result.image, 33, 18) == [255, 0, 0, 255])

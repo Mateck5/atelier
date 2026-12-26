@@ -38,7 +38,7 @@ final class Library {
     }
 
     func isWaiting(_ item: TrialItem) -> Bool {
-        !item.needsRetake && !FileManager.default.fileExists(atPath: store.imageURL(item.id).path)
+        !item.needsRetake && !FileManager.default.fileExists(atPath: store.maskURL(item.id).path)
     }
 
     private func reload() async {
@@ -51,10 +51,14 @@ final class Library {
         defer { isCutting = false }
         while let next = try? await store.unfinished().first {
             let started = Date.now
-            let picture = await Self.cutOut(store.photoURL(next.id))
+            let result = await Self.cutOut(store.photoURL(next.id), tone: next.tone)
             ScanStats.recordCutOut(seconds: Date.now.timeIntervalSince(started))
             do {
-                try await store.setCutOut(picture, for: next.id)
+                if let result {
+                    try await store.setCutOut(result.picture, mask: result.mask, tone: result.tone, photo: result.photo, for: next.id)
+                } else {
+                    try await store.markForRetake(next.id)
+                }
             } catch {
                 // Deleted while it was being cut out, or no storage left. Stop rather than repeat forever.
                 await reload()
@@ -67,10 +71,29 @@ final class Library {
         }
     }
 
-    private nonisolated static func cutOut(_ photo: URL) async -> Data? {
-        guard let image = ImageFiles.load(photo, maxPixels: 2400),
-              let result = try? await CutOut.run(on: image) else { return nil }
-        return ImageFiles.png(result.image)
+    /// Saves a touched-up piece. Returns false if it couldn't be saved.
+    func save(_ picture: Data, mask: Data, tone: Tone, for item: TrialItem) async -> Bool {
+        do {
+            try await store.setCutOut(picture, mask: mask, tone: tone, for: item.id)
+        } catch {
+            return false
+        }
+        await reload()
+        return true
+    }
+
+    private struct Finished: Sendable {
+        var picture: Data, mask: Data, tone: Tone, photo: Data?
+    }
+
+    nonisolated static let photoSize = 2400
+
+    private nonisolated static func cutOut(_ file: URL, tone: Tone?) async -> Finished? {
+        guard let photo = ImageFiles.load(file, maxPixels: photoSize), let mask = try? await CutOut.run(on: photo) else { return nil }
+        let tone = tone ?? .automatic(photoHighlight: CutOut.highlight(of: photo))
+        guard let result = try? CutOut.render(photo, mask: mask, tone: tone), let picture = ImageFiles.png(result.image),
+              let maskData = mask.image.flatMap(ImageFiles.png) else { return nil }
+        return Finished(picture: picture, mask: maskData, tone: tone, photo: ImageFiles.heic(photo))
     }
 }
 

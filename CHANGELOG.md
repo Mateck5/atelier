@@ -1,5 +1,11 @@
 # What's new
 
+## 0.5
+
+- Cut-outs get smoother edges and more even light automatically, including the ones you already have.
+- New Touch Up screen: adjust brightness, shadows, reflections and warmth, erase leftovers, or bring back parts that were cut off.
+- Pieces now show only the cut-out, not the original photo.
+
 ## 0.4
 
 - Scan your clothes hands-free. Point the camera at a piece and hold steady, and Atelier outlines it, takes the photo and gets ready for the next one.

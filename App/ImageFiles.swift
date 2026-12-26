@@ -17,10 +17,13 @@ enum ImageFiles {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    static func png(_ image: CGImage) -> Data? {
+    static func png(_ image: CGImage) -> Data? { encode(image, as: .png) }
+    static func heic(_ image: CGImage) -> Data? { encode(image, as: .heic) }
+
+    private static func encode(_ image: CGImage, as type: UTType) -> Data? {
         let data = NSMutableData()
-        guard let output = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(output, image, nil)
+        guard let output = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         return CGImageDestinationFinalize(output) ? data as Data : nil
     }
 }

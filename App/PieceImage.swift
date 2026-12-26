@@ -5,7 +5,7 @@ import SwiftUI
 struct PieceImage: View {
     let url: URL
     /// Changes when the file at `url` may have changed.
-    var version = false
+    var version = 0
     var maxPixels = 500
     @State private var image: UIImage?
 

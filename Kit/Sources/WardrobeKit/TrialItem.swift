@@ -11,6 +11,10 @@ public struct TrialItem: Codable, Identifiable, Sendable, Equatable {
     public var guessFashion: [ClothingType]
     public var needsRetake: Bool
     public var created: Date
+    /// Light adjustments. Nil until the piece is cut out.
+    public var tone: Tone?
+    /// Goes up each time the picture changes.
+    public var revision: Int?
 
     public init(id: UUID = UUID(), name: String = "", nameIsCustom: Bool = false, type: ClothingType? = nil,
                 guessApple: [ClothingType] = [], guessFashion: [ClothingType] = [], needsRetake: Bool = false, created: Date = .now) {

@@ -124,7 +124,7 @@ struct ScannerView: View {
             Spacer()
             Group {
                 if let latest = library.items.first, camera.count > 0 {
-                    PieceImage(url: library.isWaiting(latest) || latest.needsRetake ? library.store.photoURL(latest.id) : library.store.imageURL(latest.id), version: library.isWaiting(latest))
+                    PieceImage(url: library.isWaiting(latest) || latest.needsRetake ? library.store.photoURL(latest.id) : library.store.imageURL(latest.id), version: latest.revision ?? 0)
                         .background(.white.opacity(0.15))
                         .clipShape(.rect(cornerRadius: 12))
                         .overlay(alignment: .topTrailing) {

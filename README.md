@@ -30,7 +30,8 @@ You can also download `Atelier.ipa` from [Releases](https://github.com/Mateck5/a
 |---|---|
 | Installs and updates through sideloading apps | Works with SideStore |
 | Scanning clothes hands-free, with automatic cut-outs | Testing |
-| Showing your clothes on the widget | In progress |
+| Touching up cut-outs: light, edges, erase and bring back | Testing |
+| Showing your clothes on the widget | Planned |
 | Recognizing types of clothing | In progress |
 | Outfit suggestions by weather and occasion | Planned |
 | Building and saving your own outfits | Planned |

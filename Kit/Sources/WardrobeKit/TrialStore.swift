@@ -18,11 +18,22 @@ public actor TrialStore {
         return item
     }
 
-    /// Pass nil when nothing could be cut out. The photo stays, and the piece is marked for a retake.
-    public func setCutOut(_ png: Data?, for id: UUID) throws {
+    /// Saves a finished cut-out with what's needed to edit it later.
+    public func setCutOut(_ png: Data, mask: Data, tone: Tone, photo: Data? = nil, for id: UUID) throws {
         var item = try read(id)
-        if let png { try png.write(to: imageURL(id), options: .atomic) }
-        item.needsRetake = png == nil
+        if let photo { try photo.write(to: photoURL(id), options: .atomic) }
+        try png.write(to: imageURL(id), options: .atomic)
+        try mask.write(to: maskURL(id), options: .atomic)
+        item.needsRetake = false
+        item.tone = tone
+        item.revision = (item.revision ?? 0) + 1
+        try update(item)
+    }
+
+    /// Nothing could be cut out. The photo stays, and the piece is marked for a retake.
+    public func markForRetake(_ id: UUID) throws {
+        var item = try read(id)
+        item.needsRetake = true
         try update(item)
     }
 
@@ -41,7 +52,7 @@ public actor TrialStore {
 
     /// Pieces photographed but not cut out yet, oldest first.
     public func unfinished() throws -> [TrialItem] {
-        try items().reversed().filter { !$0.needsRetake && !FileManager.default.fileExists(atPath: imageURL($0.id).path) }
+        try items().reversed().filter { !$0.needsRetake && !FileManager.default.fileExists(atPath: maskURL($0.id).path) }
     }
 
     public func delete(_ id: UUID) throws {
@@ -49,6 +60,7 @@ public actor TrialStore {
     }
 
     public nonisolated func imageURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "cutout.png") }
+    public nonisolated func maskURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "mask.png") }
     public nonisolated func photoURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "photo.heic") }
     private nonisolated func detailsURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "item.json") }
     private nonisolated func itemFolder(_ id: UUID) -> URL { folder.appending(path: id.uuidString) }

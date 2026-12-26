@@ -2,6 +2,7 @@
 #if canImport(Vision)
 import CoreGraphics
 import CoreVideo
+import Foundation
 import Vision
 
 public struct CutOutResult: @unchecked Sendable {
@@ -19,15 +20,17 @@ public enum CutOut {
     /// A second piece is kept only if it is about as big as the first, like the other shoe of a pair.
     private static let pairShare = 0.35
 
-    /// Cuts out the clothing in an upright image. `point` (0...1 from the top left) picks a particular piece.
-    public static func run(on image: CGImage, at point: CGPoint? = nil) async throws -> CutOutResult {
+    /// Finds the clothing in an upright image and tidies its edge. `point` (0...1 from the top left) picks a particular piece.
+    public static func run(on image: CGImage, at point: CGPoint? = nil) async throws -> Mask {
         let handler = VNImageRequestHandler(cgImage: image)
         let request = VNGenerateForegroundInstanceMaskRequest()
         try handler.perform([request])
         guard let found = request.results?.first else { throw CutOutError.nothingFound }
         let chosen = choose(in: found.instanceMask, at: point)
         guard !chosen.isEmpty else { throw CutOutError.nothingFound }
-        return try trim(image, mask: found.generateScaledMaskForImage(forInstances: chosen, from: handler))
+        let mask = Mask(try found.generateScaledMaskForImage(forInstances: chosen, from: handler)).cleaned()
+        guard mask.bounds != nil else { throw CutOutError.nothingFound }
+        return mask
     }
 
     /// Reads Vision's label map (0 is background, 1 and up are separate things) and picks which to keep.
@@ -84,54 +87,106 @@ public enum CutOut {
         return count == 0 ? 1 : Double(total) / Double(count) / 255
     }
 
-    /// Applies a mask the size of the image, then crops to the piece with a little space around it.
-    public static func trim(_ image: CGImage, mask: CVPixelBuffer) throws -> CutOutResult {
-        CVPixelBufferLockBaseAddress(mask, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
-        let width = CVPixelBufferGetWidth(mask), height = CVPixelBufferGetHeight(mask), row = CVPixelBufferGetBytesPerRow(mask)
-        guard let base = CVPixelBufferGetBaseAddress(mask), width == image.width, height == image.height else { throw CutOutError.nothingFound }
-        func line(_ y: Int) -> UnsafeMutablePointer<Float> { (base + y * row).assumingMemoryBound(to: Float.self) }
-
-        var left = width, right = -1, top = height, bottom = -1
+    /// Draws the kept part of a photo, cropped with a little space around it and with its light adjusted.
+    public static func render(_ photo: CGImage, mask: Mask, tone: Tone = Tone()) throws -> CutOutResult {
+        guard mask.width == photo.width, mask.height == photo.height, let bounds = mask.bounds else { throw CutOutError.nothingFound }
+        let width = bounds.width + padding * 2, height = bounds.height + padding * 2
+        guard var pixels = rgba(photo, width: width, height: height,
+                                in: CGRect(x: padding - bounds.left, y: height - padding + bounds.top - photo.height, width: photo.width, height: photo.height))
+        else { throw CutOutError.nothingFound }
         for y in 0..<height {
-            let values = line(y)
-            for x in 0..<width where values[x] > 0.5 {
-                left = min(left, x); right = max(right, x); top = min(top, y); bottom = y
+            let from = y - padding + bounds.top
+            for x in 0..<width {
+                let column = x - padding + bounds.left
+                let inside = (0..<mask.height).contains(from) && (0..<mask.width).contains(column)
+                let alpha = inside ? Int(mask.alpha[from * mask.width + column]) : 0
+                let at = (y * width + x) * 4
+                for channel in 0..<4 { pixels[at + channel] = UInt8(Int(pixels[at + channel]) * alpha / 255) }
             }
         }
-        guard right >= left, bottom >= top else { throw CutOutError.nothingFound }
+        tone.apply(to: &pixels, width: width, height: height)
+        guard let image = makeImage(pixels, width: width, height: height) else { throw CutOutError.nothingFound }
+        return CutOutResult(image: image, bodyWidth: mask.bodyWidth)
+    }
 
-        let outWidth = right - left + 1 + padding * 2, outHeight = bottom - top + 1 + padding * 2
-        guard let context = CGContext(data: nil, width: outWidth, height: outHeight, bitsPerComponent: 8, bytesPerRow: 0,
+    /// The whole photo with the cut-away parts faded, for erasing and bringing back.
+    public static func workspace(_ photo: CGImage, mask: Mask, maxPixels: Int = 1500) -> CGImage? {
+        let scale = min(1, Double(maxPixels) / Double(max(photo.width, photo.height)))
+        let size = CGRect(x: 0, y: 0, width: (Double(photo.width) * scale).rounded(), height: (Double(photo.height) * scale).rounded())
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-              let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { throw CutOutError.nothingFound }
-        // Core Graphics draws from the bottom left, while the mask starts at the top left.
-        context.draw(image, in: CGRect(x: padding - left, y: outHeight - padding + top - height, width: width, height: height))
-        for y in 0..<outHeight {
-            let source = y - padding + top
-            let values = (0..<height).contains(source) ? line(source) : nil
-            for x in 0..<outWidth {
-                let from = x - padding + left
-                let alpha = (0..<width).contains(from) ? min(1, max(0, values?[from] ?? 0)) : 0
-                let at = y * context.bytesPerRow + x * 4
-                for channel in 0..<4 { pixels[at + channel] = UInt8(Float(pixels[at + channel]) * alpha) }
+              let gray = mask.image, let kept = photo.masking(gray) else { return nil }
+        context.setFillColor(CGColor(srgbRed: 0.85, green: 0.89, blue: 0.95, alpha: 1))
+        context.fill(size)
+        context.setAlpha(0.25)
+        context.draw(photo, in: size)
+        context.setAlpha(1)
+        context.draw(kept, in: size)
+        return context.makeImage()
+    }
+
+    /// How bright the brightest parts of a photo are, 0...1. Tells a dim room from a dark piece.
+    public static func highlight(of photo: CGImage) -> Double {
+        let width = 96, height = max(1, 96 * photo.height / max(1, photo.width))
+        guard let pixels = rgba(photo, width: width, height: height, in: CGRect(x: 0, y: 0, width: width, height: height)) else { return 1 }
+        let levels = stride(from: 0, to: pixels.count, by: 4).map { max(pixels[$0], pixels[$0 + 1], pixels[$0 + 2]) }.sorted()
+        return Double(levels[levels.count * 97 / 100]) / 255
+    }
+
+    private static func rgba(_ image: CGImage, width: Int, height: Int, in rect: CGRect) -> [UInt8]? {
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.interpolationQuality = .high
+            context.draw(image, in: rect)
+            return true
+        }
+        return drawn ? pixels : nil
+    }
+
+    private static func makeImage(_ pixels: [UInt8], width: Int, height: Int) -> CGImage? {
+        guard let data = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+
+extension Mask {
+    /// Reads Vision's mask, which is 32-bit float, 0...1.
+    init(_ buffer: CVPixelBuffer) {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer)
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        if let base = CVPixelBufferGetBaseAddress(buffer) {
+            for y in 0..<height {
+                let line = (base + y * row).assumingMemoryBound(to: Float.self)
+                for x in 0..<width { alpha[y * width + x] = UInt8(min(1, max(0, line[x])) * 255) }
             }
         }
-        guard let result = context.makeImage() else { throw CutOutError.nothingFound }
+        self.init(width: width, height: height, alpha: alpha)
+    }
 
-        // The run through the middle of each row skips sleeves, which are separated by gaps.
-        let center = (left + right) / 2
-        var runs: [Int] = []
-        for y in (top + (bottom - top) / 2)...(top + (bottom - top) * 3 / 4) {
-            let values = line(y)
-            guard values[center] > 0.5 else { continue }
-            var from = center, to = center
-            while from > left, values[from - 1] > 0.5 { from -= 1 }
-            while to < right, values[to + 1] > 0.5 { to += 1 }
-            runs.append(to - from + 1)
+    /// The mask as a gray picture, for saving.
+    public var image: CGImage? {
+        guard let data = CGDataProvider(data: Data(alpha) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue), provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Reads a saved mask, scaled to fit the photo it belongs to.
+    public init?(_ image: CGImage, width: Int, height: Int) {
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        let drawn = alpha.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
         }
-        let body = runs.isEmpty ? 1 : Double(runs.sorted()[runs.count / 2]) / Double(right - left + 1)
-        return CutOutResult(image: result, bodyWidth: body)
+        guard drawn else { return nil }
+        self.init(width: width, height: height, alpha: alpha)
     }
 }
 #endif
