@@ -1,0 +1,53 @@
+{
+  "name": "Atelier",
+  "identifier": "app.atelier.source",
+  "subtitle": "Outfits from the clothes you own.",
+  "description": "Updates for Atelier.",
+  "sourceURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/apps.json",
+  "iconURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/icon.png",
+  "website": "https://github.com/Mateck5/atelier",
+  "tintColor": "24406F",
+  "featuredApps": [
+    "app.atelier.closet"
+  ],
+  "apps": [
+    {
+      "name": "Atelier",
+      "developerName": "Atelier",
+      "subtitle": "Outfits from the clothes you own.",
+      "localizedDescription": "Scan your clothes, and Atelier puts outfits together from what you already own.\n\nFree, with no account and no ads. Your photos and wardrobe stay on your phone.\n\nThis is an early test version. The widget needs an install through SideStore or AltStore, because LiveContainer can't run widgets.",
+      "tintColor": "24406F",
+      "category": "lifestyle",
+      "bundleIdentifier": "app.atelier.closet",
+      "iconURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/icon.png",
+      "screenshots": [],
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "0.3",
+          "buildVersion": "2",
+          "date": "2026-12-26",
+          "localizedDescription": "First public test version. It checks that Atelier installs and can share information with its widget. The scanner is next.",
+          "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.3/Atelier.ipa",
+          "size": 211041,
+          "sha256": "bd22f991fc8076c6cd804ecdfac42397efe566e6a9175dc7775456bee9d6e26e",
+          "minOSVersion": "26.0"
+        }
+      ],
+      "version": "0.3",
+      "versionDate": "2026-12-26",
+      "versionDescription": "First public test version. It checks that Atelier installs and can share information with its widget. The scanner is next.",
+      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.3/Atelier.ipa",
+      "size": 211041,
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSCameraUsageDescription": "Take photos of your clothes so they can be cut out and added to your wardrobe."
+        }
+      }
+    }
+  ],
+  "news": []
+}
