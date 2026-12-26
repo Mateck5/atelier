@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Keeps each piece in its own folder: its photo, its cut-out and its details.
+/// The photo is saved before anything else, so closing the app never loses a piece.
+public actor TrialStore {
+    private let folder: URL
+
+    public init(folder: URL) {
+        self.folder = folder
+    }
+
+    public func add(photo: Data) throws -> TrialItem {
+        let item = TrialItem()
+        try FileManager.default.createDirectory(at: itemFolder(item.id), withIntermediateDirectories: true)
+        try photo.write(to: photoURL(item.id), options: .atomic)
+        try update(item)
+        return item
+    }
+
+    /// Pass nil when nothing could be cut out. The photo stays, and the piece is marked for a retake.
+    public func setCutOut(_ png: Data?, for id: UUID) throws {
+        var item = try read(id)
+        if let png { try png.write(to: imageURL(id), options: .atomic) }
+        item.needsRetake = png == nil
+        try update(item)
+    }
+
+    public func update(_ item: TrialItem) throws {
+        try JSONEncoder().encode(item).write(to: detailsURL(item.id), options: .atomic)
+    }
+
+    /// Every readable piece, newest first. A damaged one is skipped, not fatal.
+    public func items() throws -> [TrialItem] {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .compactMap(UUID.init(uuidString:))
+            .compactMap { try? read($0) }
+            .sorted { $0.created > $1.created }
+    }
+
+    /// Pieces photographed but not cut out yet, oldest first.
+    public func unfinished() throws -> [TrialItem] {
+        try items().reversed().filter { !$0.needsRetake && !FileManager.default.fileExists(atPath: imageURL($0.id).path) }
+    }
+
+    public func delete(_ id: UUID) throws {
+        try FileManager.default.removeItem(at: itemFolder(id))
+    }
+
+    public nonisolated func imageURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "cutout.png") }
+    public nonisolated func photoURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "photo.heic") }
+    private nonisolated func detailsURL(_ id: UUID) -> URL { itemFolder(id).appending(path: "item.json") }
+    private nonisolated func itemFolder(_ id: UUID) -> URL { folder.appending(path: id.uuidString) }
+
+    private func read(_ id: UUID) throws -> TrialItem {
+        try JSONDecoder().decode(TrialItem.self, from: Data(contentsOf: detailsURL(id)))
+    }
+}
