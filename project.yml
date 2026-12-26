@@ -8,7 +8,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.5"
+    MARKETING_VERSION: "0.6"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
     GENERATE_INFOPLIST_FILE: NO
@@ -16,7 +16,9 @@ targets:
   Trial:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      - { path: Model, optional: true }
     dependencies:
       - package: WardrobeKit
       - target: TrialWidget

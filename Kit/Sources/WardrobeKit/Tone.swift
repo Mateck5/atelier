@@ -19,11 +19,27 @@ public struct Tone: Codable, Sendable, Equatable {
         self.warmth = warmth
     }
 
-    /// A gentle fix for every new piece. It never shifts color, because outfits are matched by color,
-    /// and never dims highlights, because a white logo looks just like a reflection.
-    /// - Parameter photoHighlight: how bright the brightest parts of the whole photo are, 0...1. Low means a dim room, not a dark piece.
-    public static func automatic(photoHighlight: Double) -> Tone {
-        Tone(brightness: min(0.6, max(0, (0.8 - photoHighlight) * 1.2)), shadows: 0.3)
+    /// A gentle fix for every new piece. It never dims highlights, because a white logo looks just like a reflection.
+    /// - Parameters:
+    ///   - photoHighlight: how bright the brightest parts of the whole photo are, 0...1. Low means a dim room, not a dark piece.
+    ///   - light: the color temperature of the room, in kelvins, if the camera recorded it.
+    public static func automatic(photoHighlight: Double, light: Double? = nil) -> Tone {
+        Tone(brightness: min(0.6, max(0, (0.8 - photoHighlight) * 1.2)), shadows: 0.3, warmth: light.map(warmth(forLight:)) ?? 0)
+    }
+
+    private static let warmthStrength = 0.16
+
+    /// Takes most of the yellow out of lamp light, given the color temperature the camera measured (in kelvins).
+    /// Some warmth stays on purpose, so that cream doesn't turn white.
+    public static func warmth(forLight temperature: Double) -> Double {
+        -0.6 * min(1, max(0, (5000 - temperature) / 2300))
+    }
+
+    /// The exact correction that turns something known to be white or gray neutral.
+    public static func warmth(makingNeutral color: ClothingColor) -> Double {
+        let sum = color.red + color.blue
+        guard sum > 0.04 else { return 0 }
+        return min(1, max(-1, (color.blue - color.red) / sum / warmthStrength))
     }
 
     /// Adjusts premultiplied RGBA pixels in place.
@@ -32,7 +48,7 @@ public struct Tone: Codable, Sendable, Equatable {
         let light = shadows > 0 || shine > 0 ? LightMap(pixels: pixels, width: width, height: height) : nil
         let power = Float(pow(2, -brightness))
         let curve = (0...1023).map { powf(Float($0) / 1023, power) }
-        let red = Float(1 + 0.16 * warmth), blue = Float(1 - 0.16 * warmth)
+        let red = Float(1 + Self.warmthStrength * warmth), blue = Float(1 - Self.warmthStrength * warmth)
         let evenness = Float(shadows) * 0.6, softness = Float(shine) * 0.85
 
         pixels.withUnsafeMutableBufferPointer { pixel in

@@ -10,8 +10,10 @@ public actor TrialStore {
         self.folder = folder
     }
 
-    public func add(photo: Data) throws -> TrialItem {
-        let item = TrialItem()
+    /// - Parameter light: the color temperature of the room, in kelvins, if known.
+    public func add(photo: Data, light: Double? = nil) throws -> TrialItem {
+        var item = TrialItem()
+        item.light = light
         try FileManager.default.createDirectory(at: itemFolder(item.id), withIntermediateDirectories: true)
         try photo.write(to: photoURL(item.id), options: .atomic)
         try update(item)
@@ -35,6 +37,15 @@ public actor TrialStore {
         var item = try read(id)
         item.needsRetake = true
         try update(item)
+    }
+
+    /// Changes a piece's details without losing changes made elsewhere in the meantime.
+    @discardableResult
+    public func change(_ id: UUID, _ edit: @Sendable (inout TrialItem) -> Void) throws -> TrialItem {
+        var item = try read(id)
+        edit(&item)
+        try update(item)
+        return item
     }
 
     public func update(_ item: TrialItem) throws {

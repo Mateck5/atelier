@@ -22,12 +22,18 @@ struct PieceView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.panel, in: .rect(cornerRadius: 28))
                         .accessibilityElement()
-                        .accessibilityLabel(item.needsRetake ? "Photo that couldn\u{2019}t be cut out" : "Cut-out")
+                        .accessibilityLabel(item.needsRetake ? "Photo that couldn\u{2019}t be cut out" : item.name)
                     if item.needsRetake {
                         Text("Atelier couldn\u{2019}t find a piece of clothing here. Delete it and scan the piece again on a plainer background.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     } else {
+                        PieceEditor(item: item, rename: { text in Task { await library.rename(id, text) } }, choose: { type in
+                            Task {
+                                await library.choose(type, for: id)
+                                await library.confirm(id)
+                            }
+                        })
                         Button { isTouchingUp = true } label: {
                             Label("Touch Up", systemImage: "wand.and.sparkles").frame(maxWidth: .infinity).padding(.vertical, 6)
                         }

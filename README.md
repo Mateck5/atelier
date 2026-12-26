@@ -32,7 +32,7 @@ You can also download `Atelier.ipa` from [Releases](https://github.com/Mateck5/a
 | Scanning clothes hands-free, with automatic cut-outs | Testing |
 | Touching up cut-outs: light, edges, erase and bring back | Testing |
 | Showing your clothes on the widget | Planned |
-| Recognizing types of clothing | In progress |
+| Recognizing and naming pieces | Testing |
 | Outfit suggestions by weather and occasion | Planned |
 | Building and saving your own outfits | Planned |
 | Planning your week | Planned |

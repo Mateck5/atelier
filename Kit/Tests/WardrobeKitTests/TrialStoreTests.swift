@@ -74,3 +74,25 @@ private func temporaryFolder() -> URL {
     try Data("old cut-out".utf8).write(to: store.imageURL(item.id)) // 0.4 saved no mask
     #expect(try await store.unfinished().map(\.id) == [item.id])
 }
+
+@Test func remembersTheRoomLight() async throws {
+    let store = TrialStore(folder: temporaryFolder())
+    _ = try await store.add(photo: Data("photo".utf8), light: 2900)
+    #expect(try await store.items().first?.light == 2900)
+}
+
+@Test func changesToDifferentDetailsDontOverwriteEachOther() async throws {
+    let store = TrialStore(folder: temporaryFolder())
+    let item = try await store.add(photo: Data("photo".utf8))
+    try await store.change(item.id) { $0.rename("Favorite") }
+    try await store.change(item.id) { $0.fingerprint = [1, 2] }
+    let saved = try await store.items().first
+    #expect(saved?.name == "Favorite")
+    #expect(saved?.fingerprint == [1, 2])
+}
+
+@Test func piecesFrom05StillOpen() throws {
+    let old = #"{"id":"8C7D8A7E-0D43-4B0E-9A53-0F6C0D1B2A3C","name":"","nameIsCustom":false,"guessApple":[],"guessFashion":[],"needsRetake":false,"created":1000,"revision":1}"#
+    let item = try JSONDecoder().decode(TrialItem.self, from: Data(old.utf8))
+    #expect(item.light == nil && item.fingerprint == nil && !item.isReviewed)
+}

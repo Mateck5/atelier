@@ -56,6 +56,20 @@ private func kept(_ width: Int, _ height: Int, _ inside: (Int, Int) -> Bool) -> 
     #expect(faded[0] > 200 && faded[1] > 120)           // cut away: faded
 }
 
+@Test func readsTheColorUnderATap() throws {
+    let photo = twoToneImage(100, 60)
+    let top = try #require(CutOut.color(in: photo, at: CGPoint(x: 0.5, y: 0.1)))
+    #expect(top.red > 0.95 && top.blue < 0.05)
+    let bottom = try #require(CutOut.color(in: photo, at: CGPoint(x: 0.5, y: 0.9)))
+    #expect(bottom != top)
+    #expect(CutOut.color(in: photo, at: CGPoint(x: 3, y: 3)) == nil)
+}
+
+@Test func findsTheColorOfAPiece() throws {
+    let piece = try CutOut.render(twoToneImage(100, 60), mask: kept(100, 60) { _, y in y < 20 })
+    #expect(CutOut.mainColors(of: piece.image).map(\.name) == ["Red"])
+}
+
 /// Red on the top half, blue on the bottom half.
 private func twoToneImage(_ width: Int, _ height: Int) -> CGImage {
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

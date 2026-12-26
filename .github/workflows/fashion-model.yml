@@ -1,0 +1,20 @@
+name: Prepare the fashion model
+# Converts an openly licensed model for iPhone. The result is kept between builds, so this is quick unless scripts/model changes.
+on: workflow_call
+permissions: { contents: read }
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: Model, key: "fashion-model-${{ hashFiles('scripts/model/**') }}" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pip install -q -r scripts/model/requirements.txt && python scripts/model/fashion_model.py convert fashion-siglip Model
+      - uses: actions/upload-artifact@v4
+        with: { name: FashionModel, path: Model, retention-days: 1 }

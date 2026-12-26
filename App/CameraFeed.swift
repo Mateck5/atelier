@@ -8,6 +8,12 @@ struct CameraFrame: Sendable {
     var time: Double
 }
 
+struct CapturedPhoto: Sendable {
+    var data: Data
+    /// The color temperature of the room, in kelvins.
+    var light: Double?
+}
+
 enum CameraError: Error {
     case unavailable, photoFailed
 }
@@ -23,6 +29,7 @@ final class CameraFeed: NSObject, @unchecked Sendable {
     private let video = AVCaptureVideoDataOutput()
     // Used only on `queue`.
     private var isReady = false
+    private var camera: AVCaptureDevice?
     private var lastAnalyzed = 0.0
     private var waiting: [Int64: CheckedContinuation<Data, any Error>] = [:]
 
@@ -54,8 +61,9 @@ final class CameraFeed: NSObject, @unchecked Sendable {
         }
     }
 
-    func takePhoto() async throws -> Data {
-        try await withCheckedThrowingContinuation { photo in
+    func takePhoto() async throws -> CapturedPhoto {
+        let light = await roomLight()
+        let data = try await withCheckedThrowingContinuation { (photo: CheckedContinuation<Data, any Error>) in
             queue.async {
                 guard self.session.isRunning, self.photos.connection(with: .video)?.isActive == true else {
                     photo.resume(throwing: CameraError.photoFailed)
@@ -65,6 +73,22 @@ final class CameraFeed: NSObject, @unchecked Sendable {
                 settings.maxPhotoDimensions = self.photos.maxPhotoDimensions
                 self.waiting[settings.uniqueID] = photo
                 self.photos.capturePhoto(with: settings, delegate: self)
+            }
+        }
+        return CapturedPhoto(data: data, light: light)
+    }
+
+    /// What the camera's automatic white balance settled on.
+    private func roomLight() async -> Double? {
+        await withCheckedContinuation { reading in
+            queue.async {
+                guard let camera = self.camera else { return reading.resume(returning: nil) }
+                var gains = camera.deviceWhiteBalanceGains
+                let limit = camera.maxWhiteBalanceGain
+                gains.redGain = min(limit, max(1, gains.redGain))
+                gains.greenGain = min(limit, max(1, gains.greenGain))
+                gains.blueGain = min(limit, max(1, gains.blueGain))
+                reading.resume(returning: Double(camera.temperatureAndTintValues(for: gains).temperature))
             }
         }
     }
@@ -86,6 +110,7 @@ final class CameraFeed: NSObject, @unchecked Sendable {
         for connection in [photos.connection(with: .video), video.connection(with: .video)] {
             if let connection, connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
         }
+        self.camera = camera
         isReady = true
     }
 }

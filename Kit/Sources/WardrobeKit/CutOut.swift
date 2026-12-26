@@ -28,7 +28,7 @@ public enum CutOut {
         guard let found = request.results?.first else { throw CutOutError.nothingFound }
         let chosen = choose(in: found.instanceMask, at: point)
         guard !chosen.isEmpty else { throw CutOutError.nothingFound }
-        let mask = Mask(try found.generateScaledMaskForImage(forInstances: chosen, from: handler)).cleaned()
+        let mask = Mask(try found.generateScaledMaskForImage(forInstances: chosen, from: handler)).cleaned().trimmingBackground(of: image)
         guard mask.bounds != nil else { throw CutOutError.nothingFound }
         return mask
     }
@@ -133,6 +133,37 @@ public enum CutOut {
         return Double(levels[levels.count * 97 / 100]) / 255
     }
 
+    /// The photo with fabric along the piece's edge back in its own color, where the floor had tinted it.
+    public static func removingTint(from photo: CGImage, mask: Mask) -> CGImage {
+        guard mask.width == photo.width, mask.height == photo.height, var pixels = pixels(of: photo) else { return photo }
+        mask.removingTint(from: &pixels)
+        return makeImage(pixels, width: photo.width, height: photo.height) ?? photo
+    }
+
+    static func pixels(of photo: CGImage) -> [UInt8]? {
+        rgba(photo, width: photo.width, height: photo.height, in: CGRect(x: 0, y: 0, width: photo.width, height: photo.height))
+    }
+
+    /// The main colors of a finished cut-out, largest first.
+    public static func mainColors(of piece: CGImage) -> [ClothingColor] {
+        let scale = min(1, 200 / Double(max(piece.width, piece.height)))
+        let width = max(1, Int(Double(piece.width) * scale)), height = max(1, Int(Double(piece.height) * scale))
+        return ClothingColor.main(in: rgba(piece, width: width, height: height, in: CGRect(x: 0, y: 0, width: width, height: height)) ?? [])
+    }
+
+    /// The average color around a point, 0...1 from the top left.
+    public static func color(in photo: CGImage, at point: CGPoint) -> ClothingColor? {
+        let reach = max(2, photo.width / 150), side = reach * 2 + 1
+        let spot = CGRect(x: Int(point.x * CGFloat(photo.width)) - reach, y: Int(point.y * CGFloat(photo.height)) - reach, width: side, height: side)
+            .intersection(CGRect(x: 0, y: 0, width: photo.width, height: photo.height))
+        guard !spot.isEmpty, let patch = photo.cropping(to: spot),
+              let pixels = rgba(patch, width: patch.width, height: patch.height, in: CGRect(x: 0, y: 0, width: patch.width, height: patch.height)) else { return nil }
+        func average(_ channel: Int) -> Double {
+            stride(from: channel, to: pixels.count, by: 4).reduce(0.0) { $0 + Double(pixels[$1]) } / Double(pixels.count / 4) / 255
+        }
+        return ClothingColor(red: average(0), green: average(1), blue: average(2))
+    }
+
     private static func rgba(_ image: CGImage, width: Int, height: Int, in rect: CGRect) -> [UInt8]? {
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
@@ -154,6 +185,13 @@ public enum CutOut {
 }
 
 extension Mask {
+    /// Cuts away a line of floor or sheet left around the piece.
+    public func trimmingBackground(of photo: CGImage) -> Mask {
+        guard photo.width == width, photo.height == height, let pixels = CutOut.pixels(of: photo) else { return self }
+        let trimmed = trimmingBackground(in: pixels)
+        return trimmed == self ? self : trimmed.cleaned()
+    }
+
     /// Reads Vision's mask, which is 32-bit float, 0...1.
     init(_ buffer: CVPixelBuffer) {
         CVPixelBufferLockBaseAddress(buffer, .readOnly)

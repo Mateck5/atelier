@@ -58,7 +58,7 @@ final class CameraModel {
         detector.captured()
         do {
             let photo = try await feed.takePhoto()
-            if await library.add(photo: photo) { count += 1 } else { problem = library.problem }
+            if await library.add(photo: photo.data, light: photo.light) { count += 1 } else { problem = library.problem }
         } catch {
             problem = "Couldn\u{2019}t take that photo. Try again."
         }

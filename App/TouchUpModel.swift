@@ -8,6 +8,8 @@ import WardrobeKit
 final class TouchUpModel {
     private(set) var preview: UIImage?
     private(set) var workspace: UIImage?
+    private(set) var original: UIImage?
+    private(set) var whiteWasSet = false
     private(set) var canUndo = false
     private(set) var isSaving = false
     var problem: String?
@@ -42,11 +44,35 @@ final class TouchUpModel {
         photo = loaded.photo
         mask = loaded.mask
         automatic = loaded.automatic
+        automatic.warmth = item.light.map(Tone.warmth(forLight:)) ?? 0
         await maskChanged()
     }
 
     func useAutomatic() { tone = automatic }
     func removeAdjustments() { tone = Tone() }
+
+    /// Corrects the color so the tapped spot becomes neutral. The point is 0...1 from the top left of the photo.
+    func setWhite(at point: CGPoint) -> Bool {
+        guard let photo, let spot = CutOut.color(in: photo, at: point) else { return false }
+        guard spot.canSetWhite else {
+            problem = "That spot won\u{2019}t work. Tap something plain that you know is white or gray, and not too bright or dark."
+            return false
+        }
+        tone.warmth = Tone.warmth(makingNeutral: spot)
+        whiteWasSet = true
+        return true
+    }
+
+    /// Pieces that could use the same correction.
+    var others: [TrialItem] { whiteWasSet ? library.piecesSharingLight(with: item) : [] }
+
+    func fixOthers() async -> Bool {
+        isSaving = true
+        defer { isSaving = false }
+        let failed = await library.setWarmth(tone.warmth, for: others)
+        if failed > 0 { problem = "Couldn\u{2019}t fix \(failed) of the pieces." }
+        return failed == 0
+    }
 
     /// Points are 0...1 from the top left; the radius is a share of the photo's width.
     func paint(_ points: [CGPoint], radius: Double, visible: Bool) async {
@@ -74,7 +100,10 @@ final class TouchUpModel {
             problem = "There\u{2019}s nothing left to save. Undo or bring some back first."
             return false
         }
-        if await library.save(result.picture, mask: result.mask, tone: tone, for: item) { return true }
+        if await library.save(result.picture, mask: result.mask, tone: tone, for: item) {
+            if whiteWasSet { library.remember(warmth: tone.warmth, from: item) }
+            return true
+        }
         problem = "Couldn\u{2019}t save your changes. Check that your iPhone has free storage."
         return false
     }
@@ -83,6 +112,7 @@ final class TouchUpModel {
         guard let photo, let mask else { return }
         workspace = await Self.drawWorkspace(photo, mask)
         small = await Self.shrink(photo, mask)
+        original = small.map { UIImage(cgImage: $0.photo) }
         drawPreview()
     }
 

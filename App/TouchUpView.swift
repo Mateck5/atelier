@@ -9,6 +9,8 @@ struct TouchUpView: View {
     @State private var tool = Tool.light
     @State private var brush = 18.0
     @State private var isConfirmingCancel = false
+    @State private var isSettingWhite = false
+    @State private var isOfferingToFixOthers = false
     @Environment(\.dismiss) private var dismiss
 
     init(item: TrialItem, library: Library) {
@@ -40,7 +42,7 @@ struct TouchUpView: View {
                         }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { if await model.save() { dismiss() } } }
+                    Button("Save") { Task { await save() } }
                         .disabled(model.preview == nil || model.isSaving)
                 }
             }
@@ -48,19 +50,36 @@ struct TouchUpView: View {
         .task {
             await model.open()
             #if DEBUG
+            if DebugSeed.has("openWhite") { isSettingWhite = true }
             if DebugSeed.has("openErase") {
                 tool = .erase
                 await model.paint([CGPoint(x: 0.3, y: 0.4), CGPoint(x: 0.6, y: 0.55)], radius: 0.05, visible: false)
             }
             #endif
         }
+        .alert("Fix \(model.others.count) Other \(model.others.count == 1 ? "Piece" : "Pieces") Too?", isPresented: $isOfferingToFixOthers) {
+            Button("Fix Them") { Task { if await model.fixOthers() { dismiss() } } }
+            Button("Not Now", role: .cancel) { dismiss() }
+        } message: { Text("They were scanned around the same time, in the same light.") }
         .alert("Something Went Wrong", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.problem ?? "") }
     }
 
     @ViewBuilder private var canvas: some View {
-        if tool == .light {
+        if tool == .light, isSettingWhite, let original = model.original {
+            Image(uiImage: original)
+                .resizable()
+                .scaledToFit()
+                .overlay {
+                    GeometryReader { area in
+                        Color.clear.contentShape(.rect).onTapGesture { spot in
+                            if model.setWhite(at: CGPoint(x: spot.x / area.size.width, y: spot.y / area.size.height)) { isSettingWhite = false }
+                        }
+                    }
+                }
+                .accessibilityLabel("Photo. Tap something white or gray.")
+        } else if tool == .light {
             if let preview = model.preview {
                 Image(uiImage: preview)
                     .resizable()
@@ -80,7 +99,26 @@ struct TouchUpView: View {
         }
     }
 
-    private var lightControls: some View {
+    private func save() async {
+        guard await model.save() else { return }
+        if model.others.isEmpty { dismiss() } else { isOfferingToFixOthers = true }
+    }
+
+    @ViewBuilder private var lightControls: some View {
+        if isSettingWhite {
+            VStack(spacing: 6) {
+                Text("Tap something you know is white or gray, like a wall, a sheet of paper or a clothing tag.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("Cancel Set White") { isSettingWhite = false }.frame(minHeight: 44)
+            }
+        } else {
+            sliders
+        }
+    }
+
+    private var sliders: some View {
         VStack(spacing: 6) {
             slider("Brightness", value: $model.tone.brightness, in: -1...1)
             slider("Shadows", value: $model.tone.shadows, in: 0...1)
@@ -89,7 +127,9 @@ struct TouchUpView: View {
             HStack {
                 Button("Auto") { model.useAutomatic() }
                 Spacer()
-                Button("Remove Adjustments") { model.removeAdjustments() }.disabled(model.tone == Tone())
+                Button("Set White", systemImage: "eyedropper") { isSettingWhite = true }.disabled(model.original == nil)
+                Spacer()
+                Button("Remove All") { model.removeAdjustments() }.disabled(model.tone == Tone())
             }
             .frame(minHeight: 44)
         }

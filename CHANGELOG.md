@@ -1,5 +1,14 @@
 # What's new
 
+## 0.6
+
+- Atelier recognizes what each piece is and suggests a name. Correct it with one tap, and it remembers for similar pieces.
+- Name pieces yourself.
+- New scans have their color corrected for the light in your room.
+- Set White: tap something white or gray in a photo to get the color exactly right, then use it for the rest of the pile.
+- Less leftover floor around the edges, including on the pieces you already have.
+- The download is about 80 MB larger, because recognition happens on your phone.
+
 ## 0.5
 
 - Cut-outs get smoother edges and more even light automatically, including the ones you already have.

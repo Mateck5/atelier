@@ -5,3 +5,4 @@ build/
 App/Info.plist
 Widget/Info.plist
 *.ipa
+Model/
