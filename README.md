@@ -6,7 +6,7 @@ Outfits from the clothes you already own.
 
 Atelier is an iPhone app that puts outfits together for the weather and the occasion. It's free, with no account and no ads, and your wardrobe stays on your phone.
 
-> **Early test version.** The version here now can scan clothes and cut them out. It doesn't suggest outfits yet.
+> **Early test version.** Clothes are added from a file of finished pictures, not photographed in the app. Sample clothes are included to try it out.
 
 ## Install
 
@@ -22,11 +22,11 @@ https://raw.githubusercontent.com/Mateck5/atelier/main/apps.json
 | Feather | The app. The widget depends on your certificate. |
 | LiveContainer | The app only, because LiveContainer can't run widgets. |
 
-You can also download `Atelier.ipa` from [Releases](https://github.com/Mateck5/atelier/releases). AltStore PAL isn't supported.
+You can also download [Atelier-0.7.0.ipa](https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.7.0.ipa) and install it yourself. Older versions are in [Releases](https://github.com/Mateck5/atelier/releases). AltStore PAL isn't supported.
 
 ## Privacy
 
-Atelier has no server, account, ads or analytics. Your photos, clothes and outfits stay on your phone, except in backups you choose to save. More in [PRIVACY.md](PRIVACY.md).
+Atelier has no server, account, ads or analytics. Your clothes and outfits stay on your phone, except in backups you choose to save. If you turn on the forecast, a rounded location is sent to Open-Meteo. More in [PRIVACY.md](PRIVACY.md).
 
 ## About this page
 

@@ -15,7 +15,7 @@
       "name": "Atelier",
       "developerName": "Atelier",
       "subtitle": "Outfits from the clothes you own.",
-      "localizedDescription": "Scan your clothes, and Atelier puts outfits together from what you already own.\n\nFree, with no account and no ads. Your photos and wardrobe stay on your phone.\n\nThis is an early test version. The widget needs an install through SideStore or AltStore, because LiveContainer can't run widgets.",
+      "localizedDescription": "Atelier puts outfits together from the clothes you already own, for the weather and the occasion.\n\nFree, with no account and no ads. Your wardrobe stays on your phone.\n\nThis is an early test version. The widget needs an install through SideStore or AltStore, because LiveContainer can't run widgets.",
       "tintColor": "24406F",
       "category": "lifestyle",
       "bundleIdentifier": "app.atelier.closet",
@@ -23,6 +23,16 @@
       "screenshots": [],
       "screenshotURLs": [],
       "versions": [
+        {
+          "version": "0.7.0",
+          "buildVersion": "700",
+          "date": "2026-12-31",
+          "localizedDescription": "- Outfits for the weather and the occasion, with a new one each time you shuffle. Tap any piece to swap it.\n- Plan your week by the forecast, and add special days to Apple Calendar.\n- Make and save your own outfits.\n- Choose which occasions you see, and their order.\n- Ask Siri what to wear, or use the actions in Shortcuts.\n- Home Screen widgets with Shuffle and Wear This, and Lock Screen widgets.\n- Clothes now come from one file instead of the camera. Pieces you already scanned are kept.\n- Back up everything to Files.\n- The download is about 80 MB smaller.",
+          "downloadURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.7.0.ipa",
+          "size": 2763704,
+          "sha256": "0b36e1d0504c9ec356c2c8c3c5d66c0000db9d31b964341d35d5ab614251b436",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "0.6.1",
           "buildVersion": "6",
@@ -74,17 +84,17 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.6.1",
-      "versionDate": "2026-12-26",
-      "versionDescription": "- Fixed: edge cleanup could bite into soles, straps and other parts that match the floor. Pieces you already scanned are repaired when you open the app.\n- Fixed: white clothes in shade were called gray.\n- 189 types of clothing to choose from, up from 36.",
-      "downloadURL": "https://github.com/Mateck5/atelier/releases/download/v0.6.1/Atelier.ipa",
-      "size": 83403058,
+      "version": "0.7.0",
+      "versionDate": "2026-12-31",
+      "versionDescription": "- Outfits for the weather and the occasion, with a new one each time you shuffle. Tap any piece to swap it.\n- Plan your week by the forecast, and add special days to Apple Calendar.\n- Make and save your own outfits.\n- Choose which occasions you see, and their order.\n- Ask Siri what to wear, or use the actions in Shortcuts.\n- Home Screen widgets with Shuffle and Wear This, and Lock Screen widgets.\n- Clothes now come from one file instead of the camera. Pieces you already scanned are kept.\n- Back up everything to Files.\n- The download is about 80 MB smaller.",
+      "downloadURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.7.0.ipa",
+      "size": 2763704,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
         ],
         "privacy": {
-          "NSCameraUsageDescription": "Take photos of your clothes so they can be cut out and added to your wardrobe."
+          "NSLocationWhenInUseUsageDescription": "Get the forecast where you are, so outfits suit the weather."
         }
       }
     }

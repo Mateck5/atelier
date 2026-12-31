@@ -1,5 +1,17 @@
 # What's new
 
+## 0.7.0
+
+- Outfits for the weather and the occasion, with a new one each time you shuffle. Tap any piece to swap it.
+- Plan your week by the forecast, and add special days to Apple Calendar.
+- Make and save your own outfits.
+- Choose which occasions you see, and their order.
+- Ask Siri what to wear, or use the actions in Shortcuts.
+- Home Screen widgets with Shuffle and Wear This, and Lock Screen widgets.
+- Clothes now come from one file instead of the camera. Pieces you already scanned are kept.
+- Back up everything to Files.
+- The download is about 80 MB smaller.
+
 ## 0.6.1
 
 - Fixed: edge cleanup could bite into soles, straps and other parts that match the floor. Pieces you already scanned are repaired when you open the app.
