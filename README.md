@@ -22,7 +22,7 @@ https://raw.githubusercontent.com/Mateck5/atelier/main/apps.json
 | Feather | The app. The widget depends on your certificate. |
 | LiveContainer | The app only, because LiveContainer can't run widgets. |
 
-You can also download [Atelier-0.7.0.ipa](https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.7.0.ipa) and install it yourself. Older versions are in [Releases](https://github.com/Mateck5/atelier/releases). AltStore PAL isn't supported.
+You can also download [Atelier-0.8.0.ipa](https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.8.0.ipa) and install it yourself. Older versions are in [Releases](https://github.com/Mateck5/atelier/releases). AltStore PAL isn't supported.
 
 ## Privacy
 

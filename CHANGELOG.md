@@ -1,5 +1,13 @@
 # What's new
 
+## 0.8.0
+
+- Plan a trip: outfits for each day that share pants, shoes and jackets, and a packing list to check off. It's under Plan in Calendar.
+- Rain and snow count. Suede, sandals and light shoes stay home, and boots and rain jackets come up more.
+- Pants show up more in warm weather. Shorts take over from about 80°.
+- Mark several pieces as in the wash at once, and everything as clean with one tap.
+- Settings tells you when new clothes aren't in your last backup.
+
 ## 0.7.0
 
 - Outfits for the weather and the occasion, with a new one each time you shuffle. Tap any piece to swap it.

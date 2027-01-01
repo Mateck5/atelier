@@ -24,6 +24,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.8.0",
+          "buildVersion": "900",
+          "date": "2027-01-01",
+          "localizedDescription": "Plan a trip, with outfits that share pieces and a packing list to check off.\nOutfits for rain and snow.\nPants show up more in warm weather.\nMark several pieces as in the wash at once.\nA reminder when new clothes aren't backed up.",
+          "downloadURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.8.0.ipa",
+          "size": 2947384,
+          "sha256": "3527b3f695cf31218a1ca1f1791f9d8ab7c211426302556e571a6fcb474895f7",
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.7.0",
           "buildVersion": "700",
           "date": "2026-12-31",
@@ -84,11 +94,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "version": "0.7.0",
-      "versionDate": "2026-12-31",
-      "versionDescription": "- Outfits for the weather and the occasion, with a new one each time you shuffle. Tap any piece to swap it.\n- Plan your week by the forecast, and add special days to Apple Calendar.\n- Make and save your own outfits.\n- Choose which occasions you see, and their order.\n- Ask Siri what to wear, or use the actions in Shortcuts.\n- Home Screen widgets with Shuffle and Wear This, and Lock Screen widgets.\n- Clothes now come from one file instead of the camera. Pieces you already scanned are kept.\n- Back up everything to Files.\n- The download is about 80 MB smaller.",
-      "downloadURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.7.0.ipa",
-      "size": 2763704,
+      "version": "0.8.0",
+      "versionDate": "2027-01-01",
+      "versionDescription": "Plan a trip, with outfits that share pieces and a packing list to check off.\nOutfits for rain and snow.\nPants show up more in warm weather.\nMark several pieces as in the wash at once.\nA reminder when new clothes aren't backed up.",
+      "downloadURL": "https://raw.githubusercontent.com/Mateck5/atelier/main/Atelier-0.8.0.ipa",
+      "size": 2947384,
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
